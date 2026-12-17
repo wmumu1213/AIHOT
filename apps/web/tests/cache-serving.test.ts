@@ -231,29 +231,32 @@ test("home search redirects preserve the original query while ordinary public pa
   assert.equal(redirect.headers.location, "/all" + query);
 });
 
-test("cold documents and cached 200/304 bot reads invoke requestAnswered directly in-process", { skip: !MODULES.length && "no module reports document reads" }, async (t) => {
-  const recorded: Array<[string | undefined, string, number]> = [];
+test("cold documents and cached 200/304 bot reads invoke requestAnswered directly in-process", async (t) => {
+  const recorded: Array<[string, string | undefined, string, number]> = [];
   installModules([{
     name: "capture-bot-reads",
     on: {
       requestAnswered(req, reply, pathname) {
-        recorded.push([req.headers["user-agent"], pathname, reply.statusCode]);
+        recorded.push([req.id, req.headers["user-agent"], pathname, reply.statusCode]);
       },
     },
   }]);
   t.after(() => installModules([]));
   const { get } = await site(t);
   const headers = { "user-agent": "Googlebot" };
-  const first = await get("/terms", headers);
-  await get("/terms", headers);
-  await get("/terms", { ...headers, "if-none-match": String(first.headers.etag) });
+  // This capture module does not send document headers; valid document reads still count.
+  const first = await get("/terms", { ...headers, "x-request-id": "bot-cold" });
+  assert.equal(first.statusCode, 200);
+  assert.equal((await get("/terms", { ...headers, "x-request-id": "bot-warm" })).statusCode, 200);
+  assert.equal((await get("/terms", { ...headers, "x-request-id": "bot-validated", "if-none-match": String(first.headers.etag) })).statusCode, 304);
+  assert.equal((await get("/missing-bot-document", { ...headers, "x-request-id": "bot-missing" })).statusCode, 404);
   await get("/terms", { "user-agent": "browser" });
-  // Cold miss, cached 200 hit, and cached 304 hit all fire requestAnswered in-process without HTTP batching.
-  const botHits = recorded.filter(([ua]) => ua === "Googlebot");
+  // Cold miss, cached 200 hit, and cached 304 hit all fire once in-process. Unmatched 404 is not a document.
+  const botHits = recorded.filter(([, ua]) => ua === "Googlebot");
   assert.deepEqual(botHits, [
-    ["Googlebot", "/terms", 200],
-    ["Googlebot", "/terms", 200],
-    ["Googlebot", "/terms", 304],
+    ["bot-cold", "Googlebot", "/terms", 200],
+    ["bot-warm", "Googlebot", "/terms", 200],
+    ["bot-validated", "Googlebot", "/terms", 304],
   ]);
 });
 

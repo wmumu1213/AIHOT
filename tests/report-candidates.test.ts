@@ -35,7 +35,7 @@ async function analyzed(label: string, timelineAt: Date): Promise<string> {
   });
   assert.equal(backfill, false);
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${`标题 ${label}`}, ${`摘要 ${label}`}, 90, true)`;
+            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${`标题 ${label}`}, ${`摘要 ${label}`}, 90, true)`;
   return articleId;
 }
 
@@ -205,7 +205,7 @@ test("revising and re-grouping an already-selected article keeps its original vi
 
   // Re-analysis and re-grouping complete after the cutoff; original visible_after must be preserved.
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-            VALUES (${articleId}, 2, 'rule', 'pass', 'ai-models', '标题 revised-selected', '摘要 revised-selected', 90, true)`;
+            VALUES (${articleId}, 2, 'rule', 'pass', 'ai-video', '标题 revised-selected', '摘要 revised-selected', 90, true)`;
   const regroupedAt = editionAt("daily", "2020-01-06", 180);
   await sql`UPDATE articles SET grouping_status = 'complete', grouped_at = ${regroupedAt} WHERE id = ${articleId}`;
   const second = await publishArticle(articleId, { now: regroupedAt });
@@ -242,7 +242,7 @@ test("when a daily composes while a revised selected article is re-grouping, re-
 
   // Re-analysis and re-grouping complete after cutoff: visible_after advances to now so 2020-01-09 carries it.
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-            VALUES (${articleId}, 2, 'rule', 'pass', 'ai-models', '标题 revised-missed-daily', '摘要 revised-missed-daily', 90, true)`;
+            VALUES (${articleId}, 2, 'rule', 'pass', 'ai-video', '标题 revised-missed-daily', '摘要 revised-missed-daily', 90, true)`;
   const regroupedAt = editionAt("daily", "2020-01-08", 60);
   await sql`UPDATE articles SET grouping_status = 'complete', grouped_at = ${regroupedAt} WHERE id = ${articleId}`;
   assert.equal((await publishArticle(articleId, { now: regroupedAt }))?.selected, true);

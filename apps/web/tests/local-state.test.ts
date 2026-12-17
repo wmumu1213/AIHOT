@@ -130,15 +130,17 @@ test("the storage keys readers already have data under keep their names", async 
 
 test("appearance startup applies a saved browser font before rendering and safely handles invalid storage", async () => {
   const { state } = await reader();
-  for (const font of ["browser", "bad", null, "denied"]) {
+  for (const [font, preference, expected] of [
+    ["browser", "light", "light"], ["bad", "auto", "light"], [null, null, "dark"], ["denied", null, "dark"],
+  ]) {
     const attributes: Record<string, string> = {};
     runInNewContext(state.APPEARANCE_BOOT_SCRIPT, {
-      localStorage: { getItem: (key: string) => { if (font === "denied") throw new Error("blocked"); return key === state.KEYS.font ? font : "dark"; } },
+      localStorage: { getItem: (key: string) => { if (font === "denied") throw new Error("blocked"); return key === state.KEYS.font ? font : preference; } },
       window: { matchMedia: () => ({ matches: false }) },
       document: { documentElement: { setAttribute: (key: string, value: string) => { attributes[key] = value; } }, querySelectorAll: () => [] },
     });
     assert.equal(attributes["data-font"], font === "browser" ? "browser" : "system");
-    assert.equal(attributes["data-theme"], font === "denied" ? "light" : "dark");
+    assert.equal(attributes["data-theme"], expected);
   }
 });
 

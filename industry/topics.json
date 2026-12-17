@@ -2,27 +2,69 @@
   "groups": [
     {
       "key": "company",
-      "name": "公司与模型",
-      "blurb": "追踪重点公司的模型发布、产品变化与动向"
+      "name": "机构与企业",
+      "blurb": "回看技术团队、监管部门与平台的原始发布"
     },
     {
       "key": "field",
-      "name": "技术方向",
-      "blurb": "按技术方向深挖：Agent、多模态、具身智能……"
+      "name": "技术与运营",
+      "blurb": "追踪创作流程、泊位运营、场站效率与企业应用"
     },
     {
       "key": "genre",
       "name": "内容类型",
-      "blurb": "按内容形式看：新模型、论文、教程、观点……"
+      "blurb": "按实测、标准、案例、趋势等角度查找"
     }
   ],
   "topics": [
+    {
+      "slug": "nea",
+      "name": "国家能源局",
+      "group": "company",
+      "entityId": "nea",
+      "definition": "国家能源局发布的充换电设施统计、运行情况和政策进展。"
+    },
+    {
+      "slug": "ndrc",
+      "name": "国家发展改革委",
+      "group": "company",
+      "entityId": "ndrc",
+      "definition": "停车设施、充电价格机制及相关政策文件，区分征求意见与正式生效。"
+    },
+    {
+      "slug": "chongqing-cgm",
+      "name": "重庆市城市管理局",
+      "group": "company",
+      "entityId": "chongqing-cgm",
+      "definition": "重庆城市停车管理、泊位供给及运营政策。"
+    },
+    {
+      "slug": "wuhan-transport",
+      "name": "武汉市交通运输局",
+      "group": "company",
+      "entityId": "wuhan-transport",
+      "definition": "武汉交通部门发布的停车与补能设施信息。"
+    },
+    {
+      "slug": "runway",
+      "name": "Runway",
+      "group": "company",
+      "entityId": "runway",
+      "definition": "视频模型、创作工具与真实制作案例。"
+    },
+    {
+      "slug": "github",
+      "name": "GitHub",
+      "group": "company",
+      "entityId": "github",
+      "definition": "团队研发中的 AI 工具、评测与权限管理。"
+    },
     {
       "slug": "openai",
       "name": "OpenAI / ChatGPT",
       "group": "company",
       "entityId": "openai",
-      "definition": "GPT 系列模型、ChatGPT、Sora 的最新动作，以及 OpenAI 的战略与人事变化。"
+      "definition": "生成视频工具、企业应用和面向生产的接口变化。"
     },
     {
       "slug": "anthropic",
@@ -60,7 +102,9 @@
       "name": "月之暗面 / Kimi",
       "group": "company",
       "entityId": "kimi",
-      "aliases": ["Kimi / 月之暗面"],
+      "aliases": [
+        "Kimi / 月之暗面"
+      ],
       "definition": "月之暗面的 Kimi 产品迭代、K 系列开源模型与长文本能力进展。"
     },
     {
@@ -180,39 +224,6 @@
       "definition": "蚂蚁集团百灵大模型、inclusionAI 开源研究，以及金融与具身智能方向的最新动作。"
     },
     {
-      "slug": "stepfun",
-      "name": "阶跃星辰",
-      "group": "company",
-      "entityId": "stepfun",
-      "aliases": [
-        "StepFun"
-      ],
-      "definition": "阶跃星辰 Step 系列多模态、语音与推理模型的发布、开源进展与生态合作。"
-    },
-    {
-      "slug": "openbmb",
-      "name": "面壁智能",
-      "group": "company",
-      "entityId": "openbmb",
-      "aliases": [
-        "OpenBMB",
-        "MiniCPM"
-      ],
-      "definition": "面壁智能与 OpenBMB 开源社区的 MiniCPM 端侧模型、小钢炮系列迭代与硬件合作。"
-    },
-    {
-      "slug": "xiaomi",
-      "name": "小米 MiMo",
-      "group": "company",
-      "entityId": "xiaomi",
-      "aliases": [
-        "小米",
-        "Xiaomi",
-        "MiMo"
-      ],
-      "definition": "小米 MiMo 大模型开源与推理突破，以及人车家全生态的端侧 AI 进展。"
-    },
-    {
       "slug": "kling",
       "name": "可灵 Kling",
       "group": "company",
@@ -225,30 +236,6 @@
       "definition": "快手可灵 Kling 视频与图像生成模型的版本更新、可控创作能力及商业化动向。"
     },
     {
-      "slug": "meituan",
-      "name": "美团 LongCat",
-      "group": "company",
-      "entityId": "meituan",
-      "aliases": [
-        "美团",
-        "Meituan",
-        "LongCat"
-      ],
-      "definition": "美团 LongCat 大模型研发、开源进展，以及本地生活与无人配送场景的 AI 应用。"
-    },
-    {
-      "slug": "sensetime",
-      "name": "商汤 SenseTime",
-      "group": "company",
-      "entityId": "sensetime",
-      "aliases": [
-        "商汤",
-        "商汤科技",
-        "SenseTime"
-      ],
-      "definition": "商汤日日新大模型、多模态视觉与算力基础设施的最新发布及业务动向。"
-    },
-    {
       "slug": "shengshu",
       "name": "生数科技 / Vidu",
       "group": "company",
@@ -259,63 +246,6 @@
         "Shengshu"
       ],
       "definition": "生数科技 Vidu 视频生成模型与多主体一致性创作工具的产品迭代与融资动态。"
-    },
-    {
-      "slug": "kunlun",
-      "name": "昆仑万维",
-      "group": "company",
-      "entityId": "kunlun",
-      "aliases": [
-        "Kunlun",
-        "Skywork",
-        "天工"
-      ],
-      "definition": "昆仑万维天工与 Skywork 系列大模型、AI 音乐/视频应用及开源动态。"
-    },
-    {
-      "slug": "xiaohongshu",
-      "name": "小红书技术",
-      "group": "company",
-      "entityId": "xiaohongshu",
-      "aliases": [
-        "小红书",
-        "REDtech",
-        "Xiaohongshu"
-      ],
-      "definition": "小红书技术团队在开源模型、多模态生成、推荐与 AI 搜索方面的最新成果。"
-    },
-    {
-      "slug": "jingdong",
-      "name": "京东 JoyAI",
-      "group": "company",
-      "entityId": "jingdong",
-      "aliases": [
-        "京东",
-        "JoyAI"
-      ],
-      "definition": "京东 JoyAI 大模型与智能体框架、零售物流与数字人等产业 AI 进展。"
-    },
-    {
-      "slug": "unitree",
-      "name": "宇树 Unitree",
-      "group": "company",
-      "entityId": "unitree",
-      "aliases": [
-        "宇树",
-        "宇树科技",
-        "Unitree"
-      ],
-      "definition": "宇树科技人形机器人与四足机器人的新品发布、运动控制演示、开源生态与商业化进展。"
-    },
-    {
-      "slug": "manus",
-      "name": "Manus",
-      "group": "company",
-      "entityId": "manus",
-      "aliases": [
-        "Manus AI"
-      ],
-      "definition": "通用 AI Agent 产品 Manus 的能力迭代、使用案例、商业化与公司动向。"
     },
     {
       "slug": "mistral",
@@ -400,6 +330,153 @@
       "definition": "爱诗科技旗下视频生成平台 PixVerse 的模型更新、实时生成与创作者生态动态。"
     },
     {
+      "slug": "apple",
+      "name": "Apple",
+      "group": "company",
+      "entityId": "apple",
+      "aliases": [
+        "苹果",
+        "Apple Intelligence"
+      ],
+      "definition": "苹果 Apple Intelligence、Siri 升级、自研芯片端侧推理与开源研究动态。"
+    },
+    {
+      "slug": "amazon",
+      "name": "Amazon / AWS",
+      "group": "company",
+      "entityId": "amazon",
+      "aliases": [
+        "Amazon",
+        "AWS",
+        "亚马逊"
+      ],
+      "definition": "亚马逊 Nova 大模型、AWS Bedrock 与 Trainium 算力芯片，以及 Alexa+ 等 AI 进展。"
+    },
+    {
+      "slug": "amd",
+      "name": "AMD",
+      "group": "company",
+      "entityId": "amd",
+      "aliases": [
+        "Advanced Micro Devices"
+      ],
+      "definition": "AMD Instinct AI 加速卡、ROCm 开源软件栈，以及与各大 AI 实验室的算力合作动态。"
+    },
+    {
+      "slug": "stepfun",
+      "name": "阶跃星辰",
+      "group": "company",
+      "entityId": "stepfun",
+      "aliases": [
+        "StepFun"
+      ],
+      "definition": "阶跃星辰 Step 系列多模态、语音与推理模型的发布、开源进展与生态合作。"
+    },
+    {
+      "slug": "openbmb",
+      "name": "面壁智能",
+      "group": "company",
+      "entityId": "openbmb",
+      "aliases": [
+        "OpenBMB",
+        "MiniCPM"
+      ],
+      "definition": "面壁智能与 OpenBMB 开源社区的 MiniCPM 端侧模型、小钢炮系列迭代与硬件合作。"
+    },
+    {
+      "slug": "xiaomi",
+      "name": "小米 MiMo",
+      "group": "company",
+      "entityId": "xiaomi",
+      "aliases": [
+        "小米",
+        "Xiaomi",
+        "MiMo"
+      ],
+      "definition": "小米 MiMo 大模型开源与推理突破，以及人车家全生态的端侧 AI 进展。"
+    },
+    {
+      "slug": "meituan",
+      "name": "美团 LongCat",
+      "group": "company",
+      "entityId": "meituan",
+      "aliases": [
+        "美团",
+        "Meituan",
+        "LongCat"
+      ],
+      "definition": "美团 LongCat 大模型研发、开源进展，以及本地生活与无人配送场景的 AI 应用。"
+    },
+    {
+      "slug": "sensetime",
+      "name": "商汤 SenseTime",
+      "group": "company",
+      "entityId": "sensetime",
+      "aliases": [
+        "商汤",
+        "商汤科技",
+        "SenseTime"
+      ],
+      "definition": "商汤日日新大模型、多模态视觉与算力基础设施的最新发布及业务动向。"
+    },
+    {
+      "slug": "kunlun",
+      "name": "昆仑万维",
+      "group": "company",
+      "entityId": "kunlun",
+      "aliases": [
+        "Kunlun",
+        "Skywork",
+        "天工"
+      ],
+      "definition": "昆仑万维天工与 Skywork 系列大模型、AI 音乐/视频应用及开源动态。"
+    },
+    {
+      "slug": "xiaohongshu",
+      "name": "小红书技术",
+      "group": "company",
+      "entityId": "xiaohongshu",
+      "aliases": [
+        "小红书",
+        "REDtech",
+        "Xiaohongshu"
+      ],
+      "definition": "小红书技术团队在开源模型、多模态生成、推荐与 AI 搜索方面的最新成果。"
+    },
+    {
+      "slug": "jingdong",
+      "name": "京东 JoyAI",
+      "group": "company",
+      "entityId": "jingdong",
+      "aliases": [
+        "京东",
+        "JoyAI"
+      ],
+      "definition": "京东 JoyAI 大模型与智能体框架、零售物流与数字人等产业 AI 进展。"
+    },
+    {
+      "slug": "unitree",
+      "name": "宇树 Unitree",
+      "group": "company",
+      "entityId": "unitree",
+      "aliases": [
+        "宇树",
+        "宇树科技",
+        "Unitree"
+      ],
+      "definition": "宇树科技人形机器人与四足机器人的新品发布、运动控制演示、开源生态与商业化进展。"
+    },
+    {
+      "slug": "manus",
+      "name": "Manus",
+      "group": "company",
+      "entityId": "manus",
+      "aliases": [
+        "Manus AI"
+      ],
+      "definition": "通用 AI Agent 产品 Manus 的能力迭代、使用案例、商业化与公司动向。"
+    },
+    {
       "slug": "figure-ai",
       "name": "Figure AI",
       "group": "company",
@@ -445,37 +522,171 @@
       "definition": "自动驾驶公司 Waymo 的 Robotaxi 运营扩张、世界模型研究与新一代硬件动态。"
     },
     {
-      "slug": "apple",
-      "name": "Apple",
+      "slug": "beijing-transport",
+      "name": "北京市交通委员会",
       "group": "company",
-      "entityId": "apple",
-      "aliases": [
-        "苹果",
-        "Apple Intelligence"
-      ],
-      "definition": "苹果 Apple Intelligence、Siri 升级、自研芯片端侧推理与开源研究动态。"
+      "entityId": "beijing-transport",
+      "definition": "北京停车设施管理、收费与交通政策。"
     },
     {
-      "slug": "amazon",
-      "name": "Amazon / AWS",
+      "slug": "shenzhen-transport",
+      "name": "深圳市交通运输局",
       "group": "company",
-      "entityId": "amazon",
-      "aliases": [
-        "Amazon",
-        "AWS",
-        "亚马逊"
-      ],
-      "definition": "亚马逊 Nova 大模型、AWS Bedrock 与 Trainium 算力芯片，以及 Alexa+ 等 AI 进展。"
+      "entityId": "shenzhen-transport",
+      "definition": "深圳停车管理、补能设施与交通政策。"
     },
     {
-      "slug": "amd",
-      "name": "AMD",
-      "group": "company",
-      "entityId": "amd",
-      "aliases": [
-        "Advanced Micro Devices"
+      "slug": "shot-control",
+      "name": "镜头控制",
+      "group": "field",
+      "tags": [
+        "镜头控制"
       ],
-      "definition": "AMD Instinct AI 加速卡、ROCm 开源软件栈，以及与各大 AI 实验室的算力合作动态。"
+      "definition": "运镜、分镜、首尾帧控制与可复现实测。"
+    },
+    {
+      "slug": "character-continuity",
+      "name": "角色一致性",
+      "group": "field",
+      "tags": [
+        "角色一致性"
+      ],
+      "definition": "不同镜头中的面部、动作与服饰连续性。"
+    },
+    {
+      "slug": "video-workflow",
+      "name": "制作流程",
+      "group": "field",
+      "tags": [
+        "制作流程"
+      ],
+      "definition": "从素材到交付的剪辑、声音、合成与成本。"
+    },
+    {
+      "slug": "rights",
+      "name": "商用授权",
+      "group": "field",
+      "tags": [
+        "商用授权"
+      ],
+      "definition": "核对素材、模型及生成内容的许可范围与限制。"
+    },
+    {
+      "slug": "smart-parking",
+      "name": "智慧停车",
+      "group": "field",
+      "tags": [
+        "智慧停车"
+      ],
+      "definition": "车位检测、识别引导、停车平台与实际通行体验。"
+    },
+    {
+      "slug": "shared-parking",
+      "name": "车位共享",
+      "group": "field",
+      "tags": [
+        "车位共享"
+      ],
+      "definition": "错时开放、预约调度、供需变化及利用率。"
+    },
+    {
+      "slug": "parking-pay",
+      "name": "无感支付",
+      "group": "field",
+      "tags": [
+        "无感支付"
+      ],
+      "definition": "停车计费、自动结算、欠费与异常处置。"
+    },
+    {
+      "slug": "parking-ops",
+      "name": "泊位运营",
+      "group": "field",
+      "tags": [
+        "泊位运营"
+      ],
+      "definition": "按地区与周期看泊位供给、周转、定价和现场服务。"
+    },
+    {
+      "slug": "ev-charging",
+      "name": "充电设施",
+      "group": "field",
+      "tags": [
+        "充电设施"
+      ],
+      "definition": "区分场站、充电桩和充电枪口径，观察建设与使用变化。"
+    },
+    {
+      "slug": "fast-charging",
+      "name": "超快充",
+      "group": "field",
+      "tags": [
+        "超快充"
+      ],
+      "definition": "分清额定功率和实测功率，对照车型、温度与电量区间。"
+    },
+    {
+      "slug": "v2g",
+      "name": "车网互动",
+      "group": "field",
+      "tags": [
+        "车网互动"
+      ],
+      "definition": "有序充电、双向放电、聚合调度与收益实测。"
+    },
+    {
+      "slug": "station-ops",
+      "name": "场站运营",
+      "group": "field",
+      "tags": [
+        "场站运营"
+      ],
+      "definition": "排队、设备可用率、充电成功率、电量与运维成本。"
+    },
+    {
+      "slug": "enterprise-knowledge",
+      "name": "企业知识库",
+      "group": "field",
+      "tags": [
+        "企业知识库"
+      ],
+      "definition": "企业检索、权限隔离、答案溯源与更新成本。"
+    },
+    {
+      "slug": "ai-customer-service",
+      "name": "智能客服",
+      "group": "field",
+      "tags": [
+        "智能客服"
+      ],
+      "definition": "客服辅助、人工转接和可验证的服务质量变化。"
+    },
+    {
+      "slug": "workflow-automation",
+      "name": "流程自动化",
+      "group": "field",
+      "tags": [
+        "流程自动化"
+      ],
+      "definition": "从试点到生产的业务流程接入与人机协作。"
+    },
+    {
+      "slug": "evaluation",
+      "name": "效果评估",
+      "group": "field",
+      "tags": [
+        "效果评估"
+      ],
+      "definition": "对照基线看质量、成本、采纳率和失败边界。"
+    },
+    {
+      "slug": "governance",
+      "name": "数据治理",
+      "group": "field",
+      "tags": [
+        "数据治理"
+      ],
+      "definition": "部署中的数据权限、隐私规则、审计和风险控制。"
     },
     {
       "slug": "agent",
@@ -529,7 +740,7 @@
       "tags": [
         "视频"
       ],
-      "definition": "文生视频模型、AI 视频编辑工具，以及影视和短片创作的新玩法。"
+      "definition": "视频生成、编辑、视听同步及创作控制的实测与工具更新。"
     },
     {
       "slug": "voice",
@@ -539,15 +750,6 @@
         "语音"
       ],
       "definition": "语音合成、实时语音对话、音乐生成和音频理解相关的模型与产品。"
-    },
-    {
-      "slug": "embodied",
-      "name": "具身智能",
-      "group": "field",
-      "tags": [
-        "具身智能"
-      ],
-      "definition": "装进机器人身体里的 AI，涵盖人形机器人、具身基础模型与真实场景操控。"
     },
     {
       "slug": "on-device",
@@ -623,6 +825,42 @@
       "definition": "用大模型改写信息获取方式的 AI 搜索产品、深度研究（Deep Research）与联网检索能力进展。"
     },
     {
+      "slug": "embodied",
+      "name": "具身智能",
+      "group": "field",
+      "tags": [
+        "具身智能"
+      ],
+      "definition": "装进机器人身体里的 AI，涵盖人形机器人、具身基础模型与真实场景操控。"
+    },
+    {
+      "slug": "operating-data",
+      "name": "运营实测",
+      "group": "genre",
+      "tags": [
+        "运营实测"
+      ],
+      "definition": "有统计口径和时间窗口的项目结果。"
+    },
+    {
+      "slug": "standards",
+      "name": "技术标准",
+      "group": "genre",
+      "tags": [
+        "技术标准"
+      ],
+      "definition": "追踪标准条文变化、适用范围、实施时间和兼容性。"
+    },
+    {
+      "slug": "deployments",
+      "name": "应用案例",
+      "group": "genre",
+      "tags": [
+        "应用案例"
+      ],
+      "definition": "具体团队如何部署、验证效果及处理失败。"
+    },
+    {
       "slug": "model-releases",
       "name": "模型发布",
       "group": "genre",
@@ -683,7 +921,7 @@
       "tags": [
         "现象/趋势"
       ],
-      "definition": "AI 正在带来的变化：新的使用方式、刚冒头的能力，以及对行业和社会的影响。"
+      "definition": "看不同地区、版本或时间段的可比数据，不把单个项目外推成行业趋势。"
     },
     {
       "slug": "industry",
@@ -692,7 +930,7 @@
       "tags": [
         "行业动态"
       ],
-      "definition": "AI 圈的商业大事件：融资并购、高层变动、巨头合作与竞争格局变化。"
+      "definition": "只看改变技术、供给或运营决策的行业事件，排除空泛签约和融资宣传。"
     },
     {
       "slug": "policy",
@@ -701,7 +939,7 @@
       "tags": [
         "政策/监管"
       ],
-      "definition": "各国关于 AI 的法规立法、算力与模型出口管制，以及全球治理动向。"
+      "definition": "停车、充电、视频与企业 AI 相关政策，区分草案、发布、施行及适用地区。"
     }
   ]
 }

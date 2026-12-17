@@ -1,3 +1,4 @@
+import { SITE } from "@aihot/site";
 import { useEffect, useState, type ReactNode } from "react";
 import { IconMonitor, IconMoon, IconSun } from "../icons";
 import { applyTheme, resolvedTheme, setThemePreference, useThemePreference, type ThemePreference } from "../../lib/local-state";
@@ -25,14 +26,14 @@ export function ThemeSwitch({ className = "", compact = false }: { className?: s
     const frame = requestAnimationFrame(() => setGlides(true));
     return () => cancelAnimationFrame(frame);
   }, []);
-  const current: Choice = !mounted ? "system" : (pref ?? "system");
+  const current: Choice = !mounted || pref === null ? SITE.defaultTheme : pref === "auto" ? "system" : pref;
   const index = OPTIONS.findIndex((o) => o.key === current);
 
   const choose = (key: Choice) => {
-    const nextPref: ThemePreference = key === "system" ? null : key;
+    const nextPref: ThemePreference = key === "system" ? "auto" : key;
     const apply = () => {
       setThemePreference(nextPref);
-      applyTheme(resolvedTheme(nextPref), nextPref === null);
+      applyTheme(resolvedTheme(nextPref), nextPref === "auto");
     };
     const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
     // The page cross-fades only when its colours change (system to the theme it already shows does not).

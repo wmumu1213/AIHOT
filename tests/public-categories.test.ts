@@ -55,6 +55,8 @@ test("the website filters by each of its own categories", async () => {
   for (const key of CATEGORY_KEYS) {
     const timeline = await loadTimeline({ channel: "all", category: key, tag: T, limit: 40, now });
     assert.deepEqual(ours(timeline.cards.map((c) => c.item.title)), [title(key)], key);
+    const original = timeline.cards.find((c) => c.item.title === title(key))?.item.originalUrl;
+    assert.equal(original, `https://example.org/${T}-${key}`, "the feed preserves the public source address");
   }
 });
 

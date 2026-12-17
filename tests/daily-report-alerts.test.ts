@@ -128,7 +128,7 @@ test("missed hot stories with <= 1 editorial source surface as an agent-only fol
       via: "fetch", publishedAt: inside, discoveredAt: inside,
     });
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-              VALUES (${articleId}, 1, 'rule', 'pass', 'industry', ${`标题 ${idx}`}, ${`摘要 ${idx}`}, 60, false)`;
+              VALUES (${articleId}, 1, 'rule', 'pass', 'parking', ${`标题 ${idx}`}, ${`摘要 ${idx}`}, 60, false)`;
     await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact!.id}, ${articleId}, 'report')`;
     await sql`UPDATE articles SET grouping_status = 'complete', grouped_at = ${inside} WHERE id = ${articleId}`;
     await publishArticle(articleId, { now: inside, releasedAt: inside });

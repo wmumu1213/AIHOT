@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
 import { ENGLISH } from "@aihot/contracts/english";
-import { CATEGORY_KEYS, toPublicApiCategory, type PublicApiCategoryKey } from "@aihot/contracts/taxonomy";
+import { CATEGORY_KEYS, PUBLIC_API_CATEGORY_KEYS, toPublicApiCategory, type PublicApiCategoryKey } from "@aihot/contracts/taxonomy";
 import type { TimelineFilters } from "@aihot/contracts/site";
 import { config } from "../config.ts";
 import { sql, type Db } from "../db.ts";
@@ -1344,7 +1344,7 @@ async function searchPoolCorpus(c: DiskCorpus, opts: Parameters<typeof searchPoo
 }
 
 const PUBLIC_CATEGORY_MAP = new Map<PublicApiCategoryKey, ReadonlySet<string>>(
-  (["ai-models", "ai-products", "industry", "paper", "tip", "opinion"] as const).map((pubCat) => [
+  PUBLIC_API_CATEGORY_KEYS.map((pubCat) => [
     pubCat, new Set(CATEGORY_KEYS.filter((k) => toPublicApiCategory(k) === pubCat)),
   ]),
 );

@@ -9,6 +9,7 @@ import { filterKeep, filterParams, hasFeedFilters, itemListLd, listPath, pageMet
 import { hotInNav } from "../components/shell/nav";
 import type { Screen } from "../components/shell/screens";
 import { Timeline } from "../features/feed/Timeline";
+import { HomeCategorySettings, useHomeCategories } from "../features/feed/HomeCategories";
 import { HotTopics } from "../features/feed/HotTopics";
 import { ActiveFilters, CategoryTabs, FeedBar, SearchField, TagClear } from "../features/feed/Filters";
 import { apiIn, L, localeOf, localizePath, translator, useLocale, useT } from "../lib/i18n";
@@ -53,20 +54,27 @@ export default function Home() {
   const { data, filters } = useLoaderData<typeof loader>();
   const t = useT();
   const locale = useLocale();
+  const categories = useHomeCategories();
   const shownTag = filters.tag ? displayTagIn(filters.tag, locale) : null;
   return (
     <div className="pb-6">
       {/* Phones: the bar (精选 | 全部, filter, search), the filter in use, today's hot topics, the feed. */}
       <FeedBar base="/" category={filters.category} channel={filters.channel} />
       <ActiveFilters base="/" category={filters.category} channel={filters.channel} tag={filters.tag} />
-      <div className="lg:flex lg:items-center lg:gap-1.5">
-        <h1 className="sr-only lg:not-sr-only lg:text-ui-heading-lg lg:font-semibold lg:leading-[1.3] lg:text-ink">
-          {shownTag ? `#${shownTag}` : t("精选", "Top Picks")}
-        </h1>
-        {filters.tag && <TagClear base="/" tag={filters.tag} />}
+      <div className="flex flex-col lg:flex-row lg:justify-between lg:gap-2">
+        <div className="lg:flex lg:items-center lg:gap-1.5">
+          <h1 className="sr-only lg:not-sr-only lg:text-ui-heading-lg lg:font-semibold lg:leading-[1.3] lg:text-ink">
+            {shownTag ? `#${shownTag}` : t("精选", "Top Picks")}
+          </h1>
+          {filters.tag && <TagClear base="/" tag={filters.tag} />}
+        </div>
+        <HomeCategorySettings />
       </div>
-      <div className="mb-5 mt-4 hidden items-center justify-between gap-4 lg:flex">
-        <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-desk" className="min-w-0" />
+      <div className="mb-3 lg:hidden">
+        <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-phone" categories={categories} compact />
+      </div>
+      <div className="mb-5 mt-4 hidden items-center justify-between gap-3 lg:flex">
+        <CategoryTabs base="/" category={filters.category} channel={filters.channel} layoutId="home-cat-desk" categories={categories} className="min-w-0" />
         <SearchField keep={filterKeep(filters)} />
       </div>
 

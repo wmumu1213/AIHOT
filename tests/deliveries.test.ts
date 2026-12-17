@@ -339,7 +339,7 @@ test("an independent selected source neither takes nor waits for the event's car
 async function digestOf(facts: number[], at: Date) {
   const id = await selectedItem();
   const [analysis] = await sql<{ id: number }[]>`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-    VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${id}, '汇总', 80, true, ${sql.json({ scope: "composite" })}) RETURNING id`;
+    VALUES (${id}, 1, 'rule', 'pass', 'ai-video', ${id}, '汇总', 80, true, ${sql.json({ scope: "composite" })}) RETURNING id`;
   await sql`UPDATE publications SET analysis_id = ${analysis!.id}, discovered_at = ${at}, timeline_at = ${at} WHERE article_id = ${id}`;
   for (const fact of facts) await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact}, ${id}, 'mention')`;
   return id;

@@ -37,6 +37,8 @@ export const links: Route.LinksFunction = () => [
 
 /** The release rendering this document: once a newer one is deployed, a render error reloads the page (entry.client). */
 export function loader({ request, context }: Route.LoaderArgs) {
+  // Matched documents are tracked even when no module provides optional headers.
+  context.set(documentRead, {});
   for (const m of webModules()) {
     const headers = m.root?.documentHeaders?.(request);
     if (headers) context.set(documentRead, { ...context.get(documentRead), ...headers });
@@ -52,7 +54,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
   const locale = useLocale();
   const t = useT();
   return (
-    <html lang={locale === "en" ? "en" : SITE.locale} suppressHydrationWarning>
+    <html lang={locale === "en" ? "en" : SITE.locale} data-theme={SITE.defaultTheme} suppressHydrationWarning>
       <head>
         <meta charSet="utf-8" />
         {documentRelease && <meta name="aihot-release" content={documentRelease} />}

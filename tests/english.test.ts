@@ -115,7 +115,7 @@ async function report(sourceId: string, texts: { title: string; summary: string;
     publishedAt: new Date(Date.now() - 3_600_000),
   });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,tags,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models',ARRAY['模型发布'],${texts.title},${texts.summary},${texts.reason},88,true)`;
+    VALUES (${articleId},1,'rule','pass','ai-video',ARRAY['模型发布'],${texts.title},${texts.summary},${texts.reason},88,true)`;
   if (fact) await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact}, ${articleId}, 'primary')`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   return articleId;
@@ -163,14 +163,14 @@ before(async () => {
     lead: { title: "今日头条：甲公司发布新模型", leadParagraph: "甲公司的新模型是今天最受关注的发布。" },
     highlights: [a],
     // The second entry was frozen before its report was edited: the issue keeps its own words.
-    sections: [{ key: "ai-models", label: "模型发布/更新", items: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。"), entry(b, "编辑前的旧标题", "编辑前的旧摘要。")] }],
+    sections: [{ key: "ai-video", label: "AI 视频创作", items: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。"), entry(b, "编辑前的旧标题", "编辑前的旧摘要。")] }],
     flashes: [],
     metrics: { totalEvents: 2 },
   };
   // A report it named was withdrawn since: the overview is composed by rule, and English pages say it in English.
   const weekly = {
     headline: "本周头条：甲公司发布新模型", overview: "本周最重要的是甲公司的新模型。",
-    themes: [{ key: "ai-models", heading: "新模型密集发布", summary: "这一周有两家公司发布了新模型。", storyRefs: [
+    themes: [{ key: "ai-video", heading: "新模型密集发布", summary: "这一周有两家公司发布了新模型。", storyRefs: [
       entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。"), entry(gone, `已撤下的报道${T}`, "这条报道后来撤下了。"),
       entry(w, `丁公司发布智能体${T}`, "丁公司发布了新的智能体产品。"),
     ] }],
@@ -178,7 +178,7 @@ before(async () => {
   };
   const monthly = {
     headline: "本月头条：甲公司发布新模型", overview: "这个月最重要的是甲公司的新模型。",
-    themes: [{ key: "ai-models", heading: "本月的模型发布", summary: "这个月的模型发布一览。", storyRefs: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。")] }],
+    themes: [{ key: "ai-video", heading: "本月的模型发布", summary: "这个月的模型发布一览。", storyRefs: [entry(a, `甲公司发布新模型${T}`, "甲公司今天发布了新模型，推理速度提升一倍。")] }],
     metrics: { totalStories: 1 },
   };
   for (const [kind, key, content] of [["daily", "2099-01-02", daily], ["weekly", "2099-W01", weekly], ["monthly", "2099-01", monthly]] as const) {
@@ -477,7 +477,7 @@ test("an English feed lists only what reads in English, links to the English pag
   const later = (itemId: string, title: string) => ({ itemId, title, summary: "", sourceId: wire, sourceName: `English Wire ${T}`, sourceUrl: "https://example.com/x", firstParty: false, role: "媒体" });
   await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at) VALUES ('daily', '2099-01-03', now(), now(), ${sql.json({
     lead, highlights: [], flashes: [], metrics: { totalEvents: 2 },
-    sections: [{ key: "ai-models", label: "模型发布/更新", items: [later(original, `己公司发布年度报告${T}`), later(zhOriginal, `目录里总被漏掉的条目${T}`)] }],
+    sections: [{ key: "ai-video", label: "AI 视频创作", items: [later(original, `己公司发布年度报告${T}`), later(zhOriginal, `目录里总被漏掉的条目${T}`)] }],
   } as never)}, now())`;
   for (const [zh, kind] of [[lead.title, "headline"], [lead.leadParagraph, "text"]]) {
     await sql`INSERT INTO english_copy (zh_hash, zh, kind, en) VALUES (${copyKey(zh!)}, ${zh!}, ${kind!}, ${english(zh!)})`;
@@ -488,7 +488,7 @@ test("an English feed lists only what reads in English, links to the English pag
     assert.match(String(res.headers["content-type"]), /application\/rss\+xml/);
     return res.body;
   };
-  const feeds = Object.fromEntries(await Promise.all(["/feed.xml", "/feed/full.xml", "/feed/all.xml", "/feed/daily.xml", "/feed/weekly.xml", "/feed/monthly.xml", "/feed/category/ai-models.xml"]
+  const feeds = Object.fromEntries(await Promise.all(["/feed.xml", "/feed/full.xml", "/feed/all.xml", "/feed/daily.xml", "/feed/weekly.xml", "/feed/monthly.xml", "/feed/category/ai-video.xml"]
     .map(async (path) => [path, await read(`/en${path}`)] as const)));
   for (const [path, xml] of Object.entries(feeds)) {
     assert.match(xml, /<language>en<\/language>/, path);
@@ -651,8 +651,8 @@ test("a historical daily with a renamed section still resolves English labels vi
     lead: { title: renamed, leadParagraph: renamedLead },
     highlights: [item],
     sections: [
-      { key: "ai-models", label: "历史旧模型栏目", items: [entry] },
-      { label: "产品发布/更新", items: [entry] },
+      { key: "ai-video", label: "历史旧模型栏目", items: [entry] },
+      { label: "企业 AI 应用", items: [entry] },
     ],
     flashes: [],
     metrics: { totalEvents: 1 },
@@ -662,28 +662,28 @@ test("a historical daily with a renamed section still resolves English labels vi
   }
 
   const webDaily = await get("/api/site/en/reports/daily/2099-01-04");
-  assert.equal(webDaily.sections[0].label, "Model releases & updates");
-  assert.equal(webDaily.sections[1].label, "Product launches & updates");
+  assert.equal(webDaily.sections[0].label, "AI video & production");
+  assert.equal(webDaily.sections[1].label, "Enterprise AI & workflows");
 
   const v1 = await get("/api/v1/dailies/2099-01-04?lang=en");
-  assert.equal(v1.report.sections[0].label, "Model releases & updates");
-  assert.equal(v1.report.sections[1].label, "Product launches & updates");
+  assert.equal(v1.report.sections[0].label, "AI video & production");
+  assert.equal(v1.report.sections[1].label, "Enterprise AI & workflows");
   assert.equal("key" in v1.report.sections[0], false, "internal section key must not leak onto v1 JSON");
 
   const agentMd = await text("/api/v1/agent/daily/2099-01-04?lang=en");
-  assert.ok(agentMd.includes("Model releases & updates"), agentMd);
-  assert.ok(agentMd.includes("Product launches & updates"), agentMd);
+  assert.ok(agentMd.includes("AI video & production"), agentMd);
+  assert.ok(agentMd.includes("Enterprise AI & workflows"), agentMd);
   assert.ok(!agentMd.includes("历史旧模型栏目"));
 
   const mcp = await tool(MCP_TOOL_NAMES.daily, { date: "2099-01-04", lang: "en" });
-  assert.ok(mcp.content[0]!.text.includes("Model releases & updates"));
-  assert.equal(mcp.structuredContent.report.sections[0].label, "Model releases & updates");
+  assert.ok(mcp.content[0]!.text.includes("AI video & production"));
+  assert.equal(mcp.structuredContent.report.sections[0].label, "AI video & production");
   assert.equal("key" in mcp.structuredContent.report.sections[0], false);
 
   const feed = await text("/en/feed/daily.xml");
   const issueXml = feed.split("<item>").find((x) => x.includes("/en/daily/2099-01-04<")) ?? "";
-  assert.ok(issueXml.includes("Model releases &amp; updates"), issueXml);
-  assert.ok(issueXml.includes("Product launches &amp; updates"), issueXml);
+  assert.ok(issueXml.includes("AI video &amp; production"), issueXml);
+  assert.ok(issueXml.includes("Enterprise AI &amp; workflows"), issueXml);
   assert.ok(!issueXml.includes("历史旧模型栏目"));
 });
 
@@ -700,7 +700,7 @@ async function unselectedReport(
     publishedAt: new Date(Date.now() - 3_600_000),
   });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,tags,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${articleId},1,'rule','pass','ai-models',ARRAY['模型发布'],${texts.title},${texts.summary},${texts.reason ?? "落选的内部理由。"},${texts.score ?? 65},false)`;
+    VALUES (${articleId},1,'rule','pass','ai-video',ARRAY['模型发布'],${texts.title},${texts.summary},${texts.reason ?? "落选的内部理由。"},${texts.score ?? 65},false)`;
   if (fact) await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${fact}, ${articleId}, 'primary')`;
   await publishArticle(articleId, { releasedAt: new Date(Date.now() - 60_000) });
   return articleId;
@@ -744,7 +744,7 @@ test("value-tiered pre-translation translates headlines only for recent 7d 全�
     xPost: { tweetId: `cold-${T}-${xSeq}`, authorName: "ColdAuthor", handle: "coldauthor", text: `Cold tweet text ${T}` },
   });
   await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,tags,title_zh,summary_zh,reason_zh,score,selected)
-    VALUES (${browsedXId},1,'rule','pass','ai-models',ARRAY['模型发布'],${`新近推文动态${T}`},${`新近推文长摘要${T}。`},'内部理由',55,false)`;
+    VALUES (${browsedXId},1,'rule','pass','ai-video',ARRAY['模型发布'],${`新近推文动态${T}`},${`新近推文长摘要${T}。`},'内部理由',55,false)`;
   await publishArticle(browsedXId, { releasedAt: new Date(Date.now() - 60_000) });
 
   // 2. Multi-source (>= 2) story whose reports are unselected and which has no digest/summary:
@@ -939,7 +939,7 @@ test("/en/feed/all.xml draws from a wider candidate slice so newer untranslated 
       publishedAt: new Date(Date.now() - (60_000 + i * 1_000)),
     });
     await sql`INSERT INTO analyses (article_id,input_revision,origin,relevance,category,tags,title_zh,summary_zh,reason_zh,score,selected)
-      VALUES (${articleId},1,'rule','pass','ai-models',ARRAY['模型发布'],${`新未译池稿${T}-${i}`},${`新未译池摘要${T}-${i}。`},'内部理由',65,false)`;
+      VALUES (${articleId},1,'rule','pass','ai-video',ARRAY['模型发布'],${`新未译池稿${T}-${i}`},${`新未译池摘要${T}-${i}。`},'内部理由',65,false)`;
     await publishArticle(articleId, { releasedAt: new Date(Date.now() - 30_000) });
   }
   const xml = await text("/en/feed/all.xml");

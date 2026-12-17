@@ -1,3 +1,11 @@
+# 四域观察 · 个人情报台
+
+全球 AI 视频创作与企业 AI 应用、中国停车与充电行业，按技术与运营变化筛选。首页默认四栏可单独显示、排序或恢复默认，不改变信源。热点与创作素材分开：前者可回看原始报道，后者在浏览器整理选题、灵感、网络梗及提示词。
+
+- [本机试用与上线选择](docs/deploy.md#四域观察--个人自用) · [起始信源与核对结果](docs/team-sources.md) · [网址登记与启停](docs/site-source-management.md) · [选稿校准](docs/selection.md)
+- 新建配置默认仅本机开放 Docker 端口，采集和模型调用关闭。每个人运行独立实例，使用自己的信源与密钥；不要直接开放端口给公网。
+- 以下为上游开源框架的功能说明，原站图片及行业示例不代表本版已部署或已有真实数据。
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/banner-dark.png">
@@ -52,7 +60,7 @@
 
 - **我不是专业的开发者。** 我是设计师出身，半年前还看不太懂代码。这套代码是我和 AI 一起重写的，比以前干净了很多，但一定还有写得不好的地方。发现问题欢迎提 Issue，我不一定能很快回复，先说声抱歉。
 - **这是 AIHOT 的引擎。** 它和 AIHOT 线上跑的是同一份引擎代码，同步时直接从线上导出，不是精心打磨的通用框架。以后 AIHOT 的更新，我会尽量同步过来，但没法保证每一次都同步。模型榜、Codex 重置监控、主题页的大事记这些只对 AI 行业有意义的功能，可安装的 Agent Skill 文件，以及 AIHOT 自己的运营工具，只留在 AIHOT 上；开源版给 Agent 的入口是 MCP 和站点上的 `/agent` 页面。
-- **里面没有 AIHOT 的信源名单和运营数据。** 仓库带了 18 个公开的海外 AI 资讯源做示范，够你跑起来看效果；真正的信源，要换成你自己行业的。
+- **里面没有 AIHOT 的信源名单和运营数据。** 本版已将上游示范源换成 [10 个四域起始入口](docs/team-sources.md)。
 - **请不要用 AIHOT 的名字和 Logo。** 换上你自己的名字，它就是你的站。
 
 ## 它是怎么工作的
@@ -110,18 +118,17 @@
 
 想创建自己的独立站点，可以先点 [Use this template](https://github.com/KKKKhazix/AIHOT/generate)，再克隆你生成的仓库。想持续合并上游更新或贡献代码，建议先 Fork。下面的命令适合直接试用。
 
-需要 [Docker](https://docs.docker.com/get-started/get-docker/)、[Node.js 24](https://nodejs.org/en/download)（运行 `init-env` 生成配置要用），和一个 OpenAI 兼容的模型 API Key（DeepSeek、千问、智谱都可以）。
+本机试用需要 [Docker](https://docs.docker.com/get-started/get-docker/)、[Node.js 24](https://nodejs.org/en/download)（运行 `init-env` 生成配置要用）。开启自动写作前需配置一个 OpenAI 兼容的模型 API Key（DeepSeek、千问、智谱都可以）。
 
 `init-env` 默认按 DeepSeek 配置。用千问、智谱等别家，照 `.env.example` 里的例子改 `.env` 的 `LLM_BASE_URL`、`LLM_MODEL` 和 `LLM_EXTRA_JSON`；用推理模型（先想再答）时，还要设 `LLM_REASONING_TOKENS` 给推理留出输出额度。
 
 ```bash
-git clone https://github.com/KKKKhazix/AIHOT.git myhot
-cd myhot
-node scripts/init-env.ts --llm-key <你的模型 API Key>
+# 在四域观察版本的仓库根目录执行
+node scripts/init-env.ts
 docker compose up -d --build
 ```
 
-打开 <http://localhost:3000>。一两分钟后开始有内容，第一次导入的资料大约半小时处理完。信源和日常运营通过 `industry/sources.json` 及 `packages/backend/src/admin/` 下的后端运维函数脚本管理。
+打开 <http://localhost:3000>。默认只登记来源，不自动采集；准备好模型、授权与访问限制后按部署说明开启。信源和日常运营通过 `industry/sources.json` 及 `packages/backend/src/admin/` 下的后端运维函数脚本管理。
 
 机器上没有 Node、服务器在中国大陆、要配域名和 HTTPS，或者不用 Docker、直接在 Linux、macOS 上跑（Windows 用 WSL2），见 [部署](docs/deploy.md)。
 

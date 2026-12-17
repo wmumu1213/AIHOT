@@ -25,37 +25,43 @@ function TrendMark({ trend }: { trend: HotStripEntry["trend"] }) {
 /**
  * The top of the hot ranking on the home page, kept quiet: a live dot, coloured ranks and titles, then
  * columns of fixed width so every row lines up — who is talking (精选组 faces, from sm), "N 热度" and an arrow for
- * where it is heading. The whole row lights up on hover. Phones show the top three in one line each, so
- * the feed starts on the first screen.
+ * where it is heading. The whole row lights up on hover. Phones show the same ranks with a smaller
+ * layout; the full list has all the details.
  */
 export function HotTopics({ entries }: { entries: HotStripEntry[] }) {
   const t = useT();
   const locale = useLocale();
-  if (entries.length === 0) return null;
   return (
     <section
       aria-labelledby="hot-topics"
       className="card relative mb-4 overflow-hidden bg-[radial-gradient(120%_90%_at_100%_0%,var(--hot-soft),transparent_55%)] px-3.5 pb-1 pt-2.5 lg:mb-6 lg:px-5 lg:pb-2 lg:pt-3.5"
     >
-      <div className="flex items-center justify-between lg:mb-1">
+      <div className="flex items-center justify-between gap-2 lg:mb-2">
         <h2 id="hot-topics" className="flex items-center gap-2 text-ui-body-sm font-semibold text-ink">
-          <span className="live-dot text-hot" aria-hidden="true" />
+          <span className={entries.length ? "live-dot text-hot" : "size-1.5 shrink-0 rounded-full bg-ink-4"} aria-hidden="true" />
           {t("当前热点", "Trending now")}
         </h2>
         <Link to="/hot" className="group -my-2.5 -mr-1.5 inline-flex h-11 items-center gap-1 px-1.5 text-ui-caption-lg text-ink-3 transition-colors hover:text-accent lg:my-0 lg:mr-0 lg:h-auto lg:px-0 touch:h-11">
           {t("完整榜单", "Full list")} <IconArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
         </Link>
       </div>
-      <ol>
+      {entries.length === 0 && <p className="py-3 text-ui-body-sm text-ink-3">{t("暂未形成可核对的热点。", "Nothing has entered the trending ranking yet.")}</p>}
+      <ol className="divide-y divide-line-soft">
         {entries.slice(0, 5).map((e, i) => (
-          <li key={e.storyPublicId ?? e.itemId ?? e.rank} className={i >= 3 ? "max-sm:hidden" : undefined}>
+          <li key={e.storyPublicId ?? e.itemId ?? e.rank}>
             <Link viewTransition
               to={hrefOf(e)}
               className="group -mx-2 grid min-h-11 sm:min-h-0 touch:min-h-11 grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-3 rounded-tile px-2 py-1.5 transition-colors hover:bg-bg-sunk/70 active:bg-bg-sunk sm:grid-cols-[20px_minmax(0,1fr)_120px_64px_20px] sm:gap-x-4 sm:py-2 dark:hover:bg-bg-muted/40"
             >
               <span className={`num text-center leading-none ${RANK_COLOR[i] ?? "text-ui-body-sm font-bold text-rank-rest"}`}>{e.rank}</span>
-              <span className="line-clamp-1 min-w-0 text-ui-body-sm-plus font-semibold leading-[1.5] text-ink transition-colors group-hover:text-accent lg:text-ui-body-sm">{e.title}</span>
-              <span className="hidden justify-end sm:flex">
+              <span className="min-w-0">
+                <span className="line-clamp-1 text-ui-body-sm-plus font-semibold leading-[1.5] text-ink transition-colors group-hover:text-accent lg:text-ui-body-sm">{e.title}</span>
+                {e.participantCount > 0 && <span className="block truncate text-ui-caption text-ink-4 sm:hidden">
+                  {e.participants.length === 1 && e.participantCount === 1 ? e.participants[0]!.name : t(`${e.participantCount} 位参与者`, `${formatCount(e.participantCount, locale)} participants`)}
+                </span>}
+              </span>
+              <span className="hidden min-w-0 items-center justify-end gap-1.5 sm:flex">
+                {e.participants.length === 1 && e.participantCount === 1 && <span className="truncate text-ui-caption text-ink-4">{e.participants[0]!.name}</span>}
                 <Faces participants={e.participants} total={e.participantCount} size={20} interactive={false} />
               </span>
               <span className="flex items-center justify-end gap-2.5 sm:contents">

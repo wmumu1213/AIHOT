@@ -1,0 +1,9 @@
+{
+  "name": "@aihot/creative",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./module.ts",
+    "./web": "./web.tsx"
+  }
+}

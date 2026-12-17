@@ -104,7 +104,7 @@ async function report(suffix: string, title = FACT_TITLE, summary = "摘要", pu
     sourceId, url: `https://example.com/events-${T}-${suffix}`, title: rawTitle ?? (title === FACT_TITLE ? `Model launch ${T} ${suffix}` : title), bodyText: "A new model.", bodyStatus: "ok", via: "fetch", publishedAt,
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "发布", object: "模型" } })})`;
+            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "发布", object: "模型" } })})`;
   await publishArticle(articleId);
   return articleId;
 }
@@ -760,7 +760,7 @@ test("unrelated editorial reports execute remote I/O concurrently while another 
       sourceId: SOURCE, url: `https://example.com/events-${T}-${suffix}`, title, bodyText: summary, bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000),
     });
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "发布", object: "模型" } })})`;
+              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${title}, ${summary}, 80, false, ${sql.json({ fact: { title, subject: "测试", action: "发布", object: "模型" } })})`;
     return articleId;
   };
   const a = await makeUnpublished("par-a", `${randomText()} 量子芯片低温封装工艺突破`, "独立硬件研究团队公布新型量子芯片封装技术");
@@ -803,7 +803,7 @@ test("recallSelectedBackground serves 60d selected coverage via ActiveEditorialI
     sourceId: SOURCE, url: `https://example.com/events-${T}-sel-mem`, title: `${topic} 官方发布`, bodyText: "详细技术报告正文内容", bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000),
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-            VALUES (${selId}, 1, 'rule', 'pass', 'ai-models', ${`${topic} 官方发布`}, ${`${topic} 关键进展`}, 92, true, ${sql.json({ fact: { title: `${topic} 官方发布`, subject: "机构", action: "发布", object: "方案" } })})`;
+            VALUES (${selId}, 1, 'rule', 'pass', 'ai-video', ${`${topic} 官方发布`}, ${`${topic} 关键进展`}, 92, true, ${sql.json({ fact: { title: `${topic} 官方发布`, subject: "机构", action: "发布", object: "方案" } })})`;
   const grouped = await groupArticle(selId);
   assert.equal(grouped.verdict, "new-story");
   assert.ok(activeEditorialIndex.getSelectedEntry(selId), "newly committed selected report is cached in RAM immediately");
@@ -829,7 +829,7 @@ test("recallSelectedBackground treats visible_after IS NULL as unreleased and ne
       sourceId: SOURCE, url: `https://example.com/events-${T}-${suffix}`, title: `${topic} 公告`, bodyText: `${topic} 正文`, bodyStatus: "ok", via: "fetch", publishedAt: new Date(baseMs - 60_000),
     });
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${`${topic} 公告`}, ${`${topic} 摘要`}, 92, true, ${sql.json({ fact: { title: `${topic} 公告` } })})`;
+              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${`${topic} 公告`}, ${`${topic} 摘要`}, 92, true, ${sql.json({ fact: { title: `${topic} 公告` } })})`;
     await sql`INSERT INTO publications (article_id, source_id, channel, url, title, summary, discovered_at, timeline_at, sort_at, visible_after, selected, seat, eligible, visibility)
               VALUES (${articleId}, ${SOURCE}, 'news', ${`https://example.com/events-${T}-${suffix}`}, ${`${topic} 公告`}, ${`${topic} 摘要`},
                       ${new Date(baseMs - 60_000)}, ${new Date(baseMs - 60_000)}, ${new Date(baseMs - 60_000)}, ${visibleAfter}, true, true, true, 'public')`;
@@ -878,11 +878,11 @@ test("syncIfStale catches out-of-order cross-process analyses.id and facts.id co
     await txEarly`BEGIN`;
     const [earlyAn] = await txEarly<{ id: number }[]>`
       INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-      VALUES (${a1}, 2, 'rule', 'pass', 'ai-models', ${`${topicA} 汇总`}, '多主题汇总', 80, false, ${sql.json({ scope: "composite" })})
+      VALUES (${a1}, 2, 'rule', 'pass', 'ai-video', ${`${topicA} 汇总`}, '多主题汇总', 80, false, ${sql.json({ scope: "composite" })})
       RETURNING id`;
     const [lateAn] = await sql<{ id: number }[]>`
       INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-      VALUES (${a2}, 2, 'rule', 'pass', 'ai-models', '另一篇', '摘要', 80, false, ${sql.json({ scope: "single" })})
+      VALUES (${a2}, 2, 'rule', 'pass', 'ai-video', '另一篇', '摘要', 80, false, ${sql.json({ scope: "single" })})
       RETURNING id`;
     assert.ok(Number(earlyAn!.id) < Number(lateAn!.id), "early transaction holds smaller analyses.id");
 
@@ -950,7 +950,7 @@ test("sweepUngrouped and publishDelayedUngrouped fallback-publish waiting editor
   await sql`UPDATE articles SET processing_state = 'analyzed', created_at = now() - interval '10 minutes', updated_at = now() - interval '10 minutes' WHERE id = ${articleId}`;
   await sql`UPDATE article_revisions SET created_at = now() - interval '10 minutes' WHERE article_id = ${articleId}`;
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output, created_at)
-            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, '摘要', 90, true, ${sql.json({ fact: { title } })}, ${analysisCreatedAt})`;
+            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${title}, '摘要', 90, true, ${sql.json({ fact: { title } })}, ${analysisCreatedAt})`;
   assert.equal((await sql`SELECT 1 FROM publications WHERE article_id = ${articleId}`).length, 0);
   // Even BEFORE fallback publish creates a publications row, waitingSelectedNews() must see the candidate with analysis.created_at!
   const waitingBefore = await waitingSelectedNews();
@@ -972,7 +972,7 @@ test("sweepUngrouped and publishDelayedUngrouped fallback-publish waiting editor
   });
   await sql`UPDATE articles SET processing_state = 'analyzed', created_at = now() - interval '3 minutes', updated_at = now() - interval '3 minutes' WHERE id = ${id2}`;
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-            VALUES (${id2}, 1, 'rule', 'pass', 'ai-models', ${title2}, '摘要', 85, false, ${sql.json({ fact: { title: title2 } })})`;
+            VALUES (${id2}, 1, 'rule', 'pass', 'ai-video', ${title2}, '摘要', 85, false, ${sql.json({ fact: { title: title2 } })})`;
   const swept = await sweepUngrouped();
   assert.ok(swept.published >= 1);
 });
@@ -1076,7 +1076,7 @@ test("concurrent similar selection candidates serialize Plane 4 so selection_val
       sourceId: SOURCE, url: `https://example.com/events-${T}-${suffix}`, title, bodyText: `${title} 详细正文`, bodyStatus: "ok", via: "fetch", publishedAt,
     });
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, ${summary}, 92, true, ${sql.json({ scope: "single", fact: { title, subject: "实验室", action: "发布", object: title } })})`;
+              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${title}, ${summary}, 92, true, ${sql.json({ scope: "single", fact: { title, subject: "实验室", action: "发布", object: title } })})`;
     return articleId;
   };
 
@@ -1123,7 +1123,7 @@ test("rejected ordinary selection candidate is never overturned by a concurrent 
         sourceId, url: `https://example.com/events-${T}-${suffix}`, title, bodyText: `${title} 完整正文`, bodyStatus: "ok", via: "fetch", publishedAt,
       });
       await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-                VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, ${summary}, 92, true, ${sql.json({ scope: "single", fact: { title, subject: "团队", action: "发布", object: title } })})`;
+                VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${title}, ${summary}, 92, true, ${sql.json({ scope: "single", fact: { title, subject: "团队", action: "发布", object: title } })})`;
       return articleId;
     };
 
@@ -1201,7 +1201,7 @@ test("revising a selected publication's copy invalidates stale vectors on syncSe
     sourceId: SOURCE, url: `https://example.com/events-${T}-rev-vec`, title: "EN headline", bodyText: "正文", bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000),
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${oldTopic}, ${oldTopic}, 92, true, ${sql.json({ fact: { title: oldTopic } })})`;
+            VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${oldTopic}, ${oldTopic}, 92, true, ${sql.json({ fact: { title: oldTopic } })})`;
   await groupArticle(articleId);
   assert.ok(activeEditorialIndex.getSelectedEntry(articleId)?.vec !== null, "initial commit caches matching vector");
 
@@ -1226,7 +1226,7 @@ test("revising a selected publication's copy invalidates stale vectors on syncSe
     sourceId: SOURCE, url: `https://example.com/events-${T}-ovr-vec`, title: `${preTopic} 原文`, bodyText: "正文", bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000),
   });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-            VALUES (${ovrId}, 1, 'rule', 'pass', 'ai-models', ${`${preTopic} 原文`}, ${`${preTopic} 摘要`}, 92, true, ${sql.json({ fact: { title: `${preTopic} 原文` } })})`;
+            VALUES (${ovrId}, 1, 'rule', 'pass', 'ai-video', ${`${preTopic} 原文`}, ${`${preTopic} 摘要`}, 92, true, ${sql.json({ fact: { title: `${preTopic} 原文` } })})`;
   await sql`INSERT INTO editorial_overrides (article_id, fields, updated_by)
             VALUES (${ovrId}, ${sql.json({ title: `${ovrTopic} 覆盖标题` })}, 'test')`;
   await groupArticle(ovrId);
@@ -1312,7 +1312,7 @@ test("author echo account suppressed by its independent source is never re-selec
         sourceId, url: `https://example.com/events-${T}-${suffix}`, title, bodyText: `${title} 正文`, bodyStatus: "ok", via: "fetch", publishedAt,
       });
       await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, output)
-                VALUES (${articleId}, 1, 'rule', 'pass', 'ai-models', ${title}, ${summary}, 92, true, ${sql.json({ scope: "single", fact: { title, subject: "作者", action: "发布", object: title } })})`;
+                VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${title}, ${summary}, 92, true, ${sql.json({ scope: "single", fact: { title, subject: "作者", action: "发布", object: title } })})`;
       return articleId;
     };
 

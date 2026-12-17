@@ -40,7 +40,7 @@ export const SELECTION = {
 
 `browseFloor` 设成 `0` 就和以前一样，“全部动态”列出全部公开资料。
 
-这组数是 AIHOT 在 AI 领域一直在用的门槛，偏严：宁可少选几条，也不让噪声进精选。换了行业、改了评分标准，一定要按下面的办法重新校准。
+四域观察暂时沿用上游初值，尚未用个人实例数据校准；不要把示例结果当成实际选稿质量。换了行业、改了评分标准，一定要按下面的办法重新校准。
 
 ## 校准
 
@@ -60,7 +60,7 @@ export const SELECTION = {
 | `samplingContext` | 可选。`benchmarkSplit` 分开发集和留出集，`samplingStratum` 是你自己的分组（比如“新规”“判决”“营销”），看错在哪一类 |
 | `gold.decision` | `select` 该选，`reject` 不该选，`either` 两可（不计入准确率） |
 
-`industry/gold.example.jsonl` 有两条示例。
+`industry/gold.example.jsonl` 有四组虚构的正反例，仅用于核对格式和口径，不能代替真实标注。
 
 几条建议：
 

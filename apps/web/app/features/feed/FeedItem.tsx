@@ -41,6 +41,8 @@ export const FeedItem = memo(function FeedItem({ item, group, developments, filt
   const t = useT();
   const locale = useLocale();
   const isX = item.channel === "x" && !!item.x;
+  // Reads the exact public source address, without a server fetch or a redirect to material in the pool.
+  const original = item.originalUrl && /^https?:\/\/[^\s]+$/i.test(item.originalUrl) ? item.originalUrl : null;
   const open = () => {
     rememberPreview(item);
     onOpen?.(item.id);
@@ -62,6 +64,13 @@ export const FeedItem = memo(function FeedItem({ item, group, developments, filt
     <article className="relative min-w-0 lg:card lg:card-hover lg:px-[18px] lg:pb-[14px] lg:pt-[15px]" data-item-id={item.id}>
       <header className="flex min-h-[22px] items-center gap-1.5 text-ui-caption-lg leading-[18px] text-ink-4 lg:min-h-[18px] lg:gap-2">
         <SourceLine item={item} className="text-ink-4" />
+        {original && (
+          <a href={original} target="_blank" rel="noopener noreferrer"
+            onClick={() => onOpen?.(item.id)}
+            className="relative z-10 -my-2 inline-flex h-9 shrink-0 items-center px-1.5 font-medium text-ink-3 hover:text-accent hover:underline lg:h-auto lg:py-0 touch:-my-[11px] touch:h-11"
+            aria-label={t(`打开原文：${item.title}`, `Open original: ${item.title}`)}
+          >{t("原文", "Original")}</a>
+        )}
         {at && (
           <time dateTime={at} className="mono shrink-0 text-ui-caption lg:hidden">
             · {beijingTime(at)}
@@ -137,7 +146,7 @@ export const FeedItem = memo(function FeedItem({ item, group, developments, filt
 
       {item.reason && (
         <div className="mt-1 lg:mt-3 lg:border-t lg:border-line-soft lg:pt-3">
-          <p className="line-clamp-1 text-ui-label leading-[1.65] text-note lg:line-clamp-none lg:leading-[1.75]">{t(`${ITEM_COPY.reasonLabel}：`, `${ENGLISH?.reasonLabel ?? ITEM_COPY.reasonLabel}: `)}{item.reason}</p>
+          <p className="line-clamp-2 text-ui-label leading-[1.65] text-note lg:line-clamp-none lg:leading-[1.75]"><strong>{t(`${ITEM_COPY.reasonLabel}：`, `${ENGLISH?.reasonLabel ?? ITEM_COPY.reasonLabel}: `)}</strong>{item.reason}</p>
         </div>
       )}
 

@@ -12,9 +12,17 @@ import { publishArticle } from "@aihot/backend/publication/publish";
 import { loadReport } from "@aihot/backend/publication/reports";
 import { composeDaily, dueDaily, dueMonthly, dueWeekly } from "@aihot/backend/reports/compose";
 import { correctReportClassification } from "@aihot/backend/reports/correct";
-import { dailyEdition } from "@aihot/backend/reports/edition";
+import { dailyEdition, sectionKeyOf, sectionOf } from "@aihot/backend/reports/edition";
 import { SELECTION } from "@aihot/industry/selection";
 import { SITE } from "@aihot/site";
+
+test("missing and retired categories never appear as enterprise AI in a report", () => {
+  for (const category of [null, "retired-key"]) {
+    assert.equal(sectionOf(category), "待归类");
+    assert.equal(sectionKeyOf(category), "uncategorized");
+  }
+  assert.equal(sectionOf("enterprise-ai"), "企业 AI 应用");
+});
 
 const T = tag();
 const SOURCE = `test-reports-${T}`;
@@ -48,7 +56,7 @@ test("a weekly that froze no summaries shows the articles' public summaries", as
   const minuteAgo = new Date(Date.now() - 60_000);
   const { articleId } = await upsertMaterial({ sourceId: SOURCE, url: `https://example.com/${T}`, title: `R ${T}`, bodyText: "b", bodyHtml: "<p>b</p>", bodyStatus: "ok", via: "fetch", publishedAt: minuteAgo, discoveredAt: minuteAgo });
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-            VALUES (${articleId}, 1, 'rule', 'pass', 'industry', ${`标题-${T}`}, ${`公开摘要-${T}`}, 80, true)`;
+            VALUES (${articleId}, 1, 'rule', 'pass', 'parking', ${`标题-${T}`}, ${`公开摘要-${T}`}, 80, true)`;
   await publishArticle(articleId, { releasedAt: minuteAgo });
   const content = { kind: "weekly", title: `${SITE.name} 周报 · ${WEEK}`, overview: "o", themes: [{ heading: "h", summary: "s", storyRefs: [{ itemId: articleId, title: `标题-${T}`, sourceName: "Old aggregator", sourceId: "old-source", firstParty: false, sourceUrl: "https://example.com" }] }] };
   await sql`INSERT INTO reports (kind, key, window_start, window_end, content, generated_at)
@@ -96,7 +104,7 @@ test("a daily carries an uncovered hot story with an official post even when sel
       via: "fetch", publishedAt: at, discoveredAt: at,
     });
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-products', ${`标题 ${n}`}, ${`摘要 ${n}`}, ${opts.score}, ${Boolean(opts.selected)})`;
+              VALUES (${articleId}, 1, 'rule', 'pass', 'ai-video', ${`标题 ${n}`}, ${`摘要 ${n}`}, ${opts.score}, ${Boolean(opts.selected)})`;
     await sql`INSERT INTO fact_articles (fact_id, article_id, role) VALUES (${factId}, ${articleId}, 'report')`;
     await sql`INSERT INTO story_signals (story_id, article_id, participant_key, source_id, kind, observed_at)
               VALUES (${storyId}, ${articleId}, ${`p:${sourceId}`}, ${sourceId}, 'editorial', ${at})`;
@@ -238,7 +246,7 @@ test("a daily carries high-consensus non-official mega-stories and aligns model 
       sourceId, url: `https://example.com/${T}/c-ed-${n}`, title: `CEd ${n}`, bodyText: "body", bodyStatus: "ok",
       via: "fetch", publishedAt: inside, discoveredAt: inside,
     });
-    const category = opts.category ?? "industry";
+    const category = opts.category ?? "parking";
     const tags = opts.tags ?? ["行业动态"];
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, tags, title_zh, summary_zh, score, selected)
               VALUES (${articleId}, 1, 'rule', 'pass', ${category}, ${tags}, ${`标题 C${n}`}, ${`摘要 C${n}`}, ${opts.score}, ${Boolean(opts.selected)})`;
@@ -265,80 +273,80 @@ test("a daily carries high-consensus non-official mega-stories and aligns model 
   // 1. High-consensus non-official story (10 participants, score 72, industry): rescued as fillIn.
   const megaStory = await createStory("mega-non-official");
   const megaFact = await createFact(megaStory, "FCC");
-  const megaItem = await addEditorial(mediaSrc, megaStory, megaFact, { score: 72, category: "industry" });
+  const megaItem = await addEditorial(mediaSrc, megaStory, megaFact, { score: 72, category: "parking" });
   await addHotSignals(megaStory, 9);
 
   // 2. Non-official commentary (opinion) at 10 participants and high score: must NOT be rescued.
   const opinionStory = await createStory("mega-opinion");
   const opinionFact = await createFact(opinionStory, "Commentator");
-  const opinionItem = await addEditorial(mediaSrc, opinionStory, opinionFact, { score: 72, category: "opinion", tags: ["大佬观点"] });
+  const opinionItem = await addEditorial(mediaSrc, opinionStory, opinionFact, { score: 72, category: "parking", tags: ["大佬观点"] });
   await addHotSignals(opinionStory, 9);
 
   // 3. Non-official low-score (< 65) at 10 participants: must NOT be rescued.
   const noisyStory = await createStory("mega-low");
   const noisyFact = await createFact(noisyStory, "Rumor");
-  const noisyItem = await addEditorial(mediaSrc, noisyStory, noisyFact, { score: 62, category: "industry" });
+  const noisyItem = await addEditorial(mediaSrc, noisyStory, noisyFact, { score: 62, category: "parking" });
   await addHotSignals(noisyStory, 9);
 
   // 3b. 10-participant story WITH an official missed fact AND a multi-source non-official fact:
   // the official fact leads and the non-official consensus path must not hijack it.
   const mixedStory = await createStory("mega-with-official");
   const mixedOffFact = await createFact(mixedStory, "千问创作");
-  const mixedOffItem = await addEditorial(officialSrc, mixedStory, mixedOffFact, { score: 60, category: "industry" });
+  const mixedOffItem = await addEditorial(officialSrc, mixedStory, mixedOffFact, { score: 60, category: "parking" });
   const mixedMediaFact = await createFact(mixedStory, "Media Angle");
-  const mixedMediaItem = await addEditorial(mediaSrc, mixedStory, mixedMediaFact, { score: 74, category: "industry" });
-  await addEditorial(mediaSrc2, mixedStory, mixedMediaFact, { score: 72, category: "industry" });
+  const mixedMediaItem = await addEditorial(mediaSrc, mixedStory, mixedMediaFact, { score: 74, category: "parking" });
+  await addEditorial(mediaSrc2, mixedStory, mixedMediaFact, { score: 72, category: "parking" });
   await addHotSignals(mixedStory, 8);
 
-  // 4. Model-release event led by an official ai-products post whose same fact has a media ai-models+模型发布 sibling:
-  // aligned into ai-models section and counted in modelsReleased.
+  // 4. Model-release event led by an official AI video product post whose same fact has a media ai-video+模型发布 sibling:
+  // aligned to a model release within the ai-video section and counted in modelsReleased.
   const modelStory = await createStory("model-launch-via-product-post");
   const modelFact = await createFact(modelStory, "千问创作");
   const modelOfficialItem = await addEditorial(officialSrc, modelStory, modelFact, {
-    score: 80, selected: true, category: "ai-products", tags: ["产品更新"],
+    score: 80, selected: true, category: "ai-video", tags: ["产品更新"],
   });
   await addEditorial(mediaSrc, modelStory, modelFact, {
-    score: 70, selected: false, category: "ai-models", tags: ["模型发布"],
+    score: 70, selected: false, category: "ai-video", tags: ["模型发布"],
   });
 
-  // 4b. Media-led ai-products fact (2 sources) paired with an official sibling ai-models+模型发布 fact (1 source):
-  // aligned into ai-models section and counted in modelsReleased as an official launch.
+  // 4b. Media-led ai-video fact (2 sources) paired with an official sibling ai-video+模型发布 fact (1 source):
+  // aligned to a model release within the ai-video section and counted in modelsReleased as an official launch.
   const siblingStory = await createStory("model-launch-media-lead-official-sibling");
   const siblingMediaFact = await createFact(siblingStory, "Product Launch");
   const siblingMediaItem = await addEditorial(mediaSrc, siblingStory, siblingMediaFact, {
-    score: 80, selected: true, category: "ai-products", tags: ["产品更新"],
+    score: 80, selected: true, category: "ai-video", tags: ["产品更新"],
   });
   await addEditorial(mediaSrc2, siblingStory, siblingMediaFact, {
-    score: 78, selected: true, category: "ai-products", tags: ["产品更新"],
+    score: 78, selected: true, category: "ai-video", tags: ["产品更新"],
   });
   const siblingOffFact = await createFact(siblingStory, "千问创作");
   await addEditorial(officialSrc, siblingStory, siblingOffFact, {
-    score: 79, selected: true, category: "ai-models", tags: ["模型发布"],
+    score: 79, selected: true, category: "ai-video", tags: ["模型发布"],
   });
 
-  // 5. Paper event whose same fact has an ai-models+模型发布 sibling: paper must NOT be coerced into ai-models.
+  // 5. Charging study whose same fact has an ai-video+模型发布 sibling: it must NOT be coerced into ai-video.
   const paperStory = await createStory("paper-stays-paper");
   const paperFact = await createFact(paperStory, "千问创作");
   const paperItem = await addEditorial(officialSrc, paperStory, paperFact, {
-    score: 80, selected: true, category: "paper", tags: ["论文/研究"],
+    score: 80, selected: true, category: "charging", tags: ["论文/研究"],
   });
   await addEditorial(mediaSrc, paperStory, paperFact, {
-    score: 70, selected: false, category: "ai-models", tags: ["模型发布"],
+    score: 70, selected: false, category: "ai-video", tags: ["模型发布"],
   });
 
   const edition = await dailyEdition(day, start, end);
   const byId = new Map(edition.entries.map((e) => [e.entry.itemId, e]));
   const allIds = new Set(edition.entries.flatMap((e) => [e.entry.itemId, ...(e.entry.related ?? []).map((r) => r.itemId)]));
   assert.equal(byId.get(megaItem)?.entry.fillIn, true, "10-participant non-official news (score >= 65) is carried");
-  assert.equal(byId.has(opinionItem), false, "commentary categories stay out of non-official fill-ins");
+  assert.equal(byId.has(opinionItem), false, "commentary tags stay out of non-official fill-ins");
   assert.equal(byId.has(noisyItem), false, "non-official stories below score 65 stay out");
   assert.equal(byId.get(mixedOffItem)?.entry.fillIn, true, "official missed fact leads when story has an official post");
   assert.equal(allIds.has(mixedMediaItem), false, "non-official consensus fact does not hijack or attach as related when story has an official missed fact");
-  assert.equal(byId.get(modelOfficialItem)?.category, "ai-models", "model launch led by product post aligns to ai-models");
+  assert.equal(byId.get(modelOfficialItem)?.category, "ai-video", "model launch led by product post aligns to ai-video");
   assert.ok(byId.get(modelOfficialItem)?.tags.includes("模型发布"));
-  assert.equal(byId.get(siblingMediaItem)?.category, "ai-models", "media-led product fact with official model-release sibling aligns to ai-models");
+  assert.equal(byId.get(siblingMediaItem)?.category, "ai-video", "media-led product fact with official model-release sibling aligns to ai-video");
   assert.ok((byId.get(siblingMediaItem)?.authority ?? 3) < 3, "official sibling release grants official release authority");
-  assert.equal(byId.get(paperItem)?.category, "paper", "paper stays paper even with a model-release sibling");
+  assert.equal(byId.get(paperItem)?.category, "charging", "charging stays charging even with a model-release sibling");
 
   await composeDaily(day, "test-compose");
   const loaded = await loadReport("daily", day);
@@ -348,14 +356,14 @@ test("a daily carries high-consensus non-official mega-stories and aligns model 
 
   // Reclassifying an unrelated entry must preserve aligned releases' modelsReleased count.
   await sql.begin(async (tx) => {
-    await tx`UPDATE publications SET category = 'industry' WHERE article_id = ${paperItem}`;
+    await tx`UPDATE publications SET category = 'parking' WHERE article_id = ${paperItem}`;
     await correctReportClassification(tx, paperItem, "reclassify unrelated paper");
   });
   assert.equal((await loadReport("daily", day))?.metrics.modelsReleased, 2, "unrelated correction preserves aligned modelsReleased");
 
   // Explicitly reclassifying an aligned release itself drops its alignment and decrements modelsReleased.
   await sql.begin(async (tx) => {
-    await tx`UPDATE publications SET category = 'industry' WHERE article_id = ${modelOfficialItem}`;
+    await tx`UPDATE publications SET category = 'parking' WHERE article_id = ${modelOfficialItem}`;
     await correctReportClassification(tx, modelOfficialItem, "not a model release");
   });
   assert.equal((await loadReport("daily", day))?.metrics.modelsReleased, 1, "explicit correction on aligned entry updates modelsReleased");

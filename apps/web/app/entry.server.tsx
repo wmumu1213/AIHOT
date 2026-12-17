@@ -25,7 +25,7 @@ export const instrumentations: ServerInstrumentation[] = [{
     handler.instrument({
       async request(handle, { context, request }) {
         await handle();
-        if (context?.get(documentRead) !== null) {
+        if (context && context.get(documentRead) !== null) {
           const matchId = request.headers.get("x-aihot-match-id");
           if (matchId) matchedRequestIds.add(matchId);
         }

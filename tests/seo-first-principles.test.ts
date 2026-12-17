@@ -65,13 +65,13 @@ async function seedArticle(opts: {
   let analysisId: number | null = null;
   if (opts.withAnalysis !== false) {
     const [a] = await sql<{ id: number }[]>`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-      VALUES (${opts.id}, 1, 'rule', 'pass', 'ai-models', ${opts.title}, ${opts.summary}, 88, true) RETURNING id`;
+      VALUES (${opts.id}, 1, 'rule', 'pass', 'ai-video', ${opts.title}, ${opts.summary}, 88, true) RETURNING id`;
     analysisId = a!.id;
   }
   await sql`INSERT INTO publications (article_id, analysis_id, source_id, title, summary, reason, url, timeline_at, discovered_at, sort_at,
       selected, seat, eligible, indexable, visibility, selected_ready_at, visible_after, channel, category, body_mode, tags, updated_at)
     VALUES (${opts.id}, ${analysisId}, ${src}, ${opts.title}, ${opts.summary}, ${opts.reason ?? null}, ${`https://example.org/${opts.id}`},
-      ${opts.at}, ${opts.at}, ${opts.at}, true, ${opts.reason != null}, true, true, ${opts.visibility ?? "public"}, ${opts.at}, ${opts.at}, 'news', 'ai-models', 'full', ${opts.tags ?? []}, ${opts.at})`;
+      ${opts.at}, ${opts.at}, ${opts.at}, true, ${opts.reason != null}, true, true, ${opts.visibility ?? "public"}, ${opts.at}, ${opts.at}, 'news', 'ai-video', 'full', ${opts.tags ?? []}, ${opts.at})`;
 }
 
 const IDS = {
@@ -414,8 +414,8 @@ test("Gate 6c: withdrawn articles and isolated sources revoke 30-day /api/img-pr
         (${withdrawnArticleId}, ${SRC_A}, ${withdrawnArticleId}, ${`https://example.org/${withdrawnArticleId}`}, 'Media Withdraw Test', 'en', ${RECENT_AT}, ${RECENT_AT}, 'ok', ${LONG_EN_BODY}, ${`<p>Body</p><img src="${withdrawnImgUrl}" alt="pic">`}, 'complete'),
         (${isolatedArticleId}, ${isolatedSourceId}, ${isolatedArticleId}, ${`https://example.org/${isolatedArticleId}`}, 'Media Isolate Test', 'en', ${RECENT_AT}, ${RECENT_AT}, 'ok', ${LONG_EN_BODY}, ${`<p>Body</p><img src="${isolatedImgUrl}" alt="pic">`}, 'complete')`;
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected) VALUES
-      (${withdrawnArticleId}, 1, 'rule', 'pass', 'ai-models', 'Media Withdraw Test', 'Summary', 85, true),
-      (${isolatedArticleId}, 1, 'rule', 'pass', 'ai-models', 'Media Isolate Test', 'Summary', 85, true)`;
+      (${withdrawnArticleId}, 1, 'rule', 'pass', 'ai-video', 'Media Withdraw Test', 'Summary', 85, true),
+      (${isolatedArticleId}, 1, 'rule', 'pass', 'ai-video', 'Media Isolate Test', 'Summary', 85, true)`;
     await publishArticle(withdrawnArticleId, { releasedAt: RECENT_AT });
     await publishArticle(isolatedArticleId, { releasedAt: RECENT_AT });
 
@@ -484,7 +484,7 @@ test("Gate 6c: withdrawn articles and isolated sources revoke 30-day /api/img-pr
     await sql`INSERT INTO articles (id, source_id, identity_key, url, title, language, timeline_at, discovered_at, body_status, body_text, body_html, grouping_status)
       VALUES (${hotSignalArt}, ${hotSignalSrc}, ${hotSignalArt}, ${`https://example.org/${hotSignalArt}`}, 'Hot Signal Art', 'en', ${RECENT_AT}, ${RECENT_AT}, 'ok', ${LONG_EN_BODY}, ${`<p>Body</p><img src="${hotSignalImg}">`}, 'complete')`;
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-      VALUES (${hotSignalArt}, 1, 'rule', 'pass', 'ai-models', 'Hot Signal Art', 'Summary', 85, true)`;
+      VALUES (${hotSignalArt}, 1, 'rule', 'pass', 'ai-video', 'Hot Signal Art', 'Summary', 85, true)`;
     await publishArticle(hotSignalArt, { releasedAt: RECENT_AT });
     const signedHotSig = proxiedImage(hotSignalImg, "reading")!;
     assert.equal((await app.inject(signedHotSig)).statusCode, 200);
@@ -513,7 +513,7 @@ test("Gate 6c: withdrawn articles and isolated sources revoke 30-day /api/img-pr
     await sql`INSERT INTO articles (id, source_id, identity_key, url, title, language, timeline_at, discovered_at, body_status, body_text, body_html, grouping_status)
       VALUES (${revArt}, ${SRC_A}, ${revArt}, ${`https://example.org/${revArt}`}, 'Revise Test', 'en', ${RECENT_AT}, ${RECENT_AT}, 'ok', ${LONG_EN_BODY}, ${`<p>Old</p><img src="${oldRevImg}">`}, 'complete')`;
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-      VALUES (${revArt}, 1, 'rule', 'pass', 'ai-models', 'Revise Test', 'Summary', 85, true)`;
+      VALUES (${revArt}, 1, 'rule', 'pass', 'ai-video', 'Revise Test', 'Summary', 85, true)`;
     await publishArticle(revArt, { releasedAt: RECENT_AT });
     const signedOldRev = proxiedImage(oldRevImg, "reading")!;
     assert.equal((await app.inject(signedOldRev)).statusCode, 200);
@@ -553,7 +553,7 @@ test("Gate 6c: withdrawn articles and isolated sources revoke 30-day /api/img-pr
       await sql`INSERT INTO articles (id, source_id, identity_key, url, title, language, timeline_at, discovered_at, body_status, body_text, body_html, grouping_status)
         VALUES (${slowArt}, ${SRC_A}, ${slowArt}, ${`https://example.org/${slowArt}`}, 'Inflight Test', 'en', ${RECENT_AT}, ${RECENT_AT}, 'ok', ${LONG_EN_BODY}, ${`<p>Body</p><img src="${slowImgUrl}">`}, 'complete')`;
       await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-        VALUES (${slowArt}, 1, 'rule', 'pass', 'ai-models', 'Inflight Test', 'Summary', 85, true)`;
+        VALUES (${slowArt}, 1, 'rule', 'pass', 'ai-video', 'Inflight Test', 'Summary', 85, true)`;
       await publishArticle(slowArt, { releasedAt: RECENT_AT });
       const signedSlow = proxiedImage(slowImgUrl, "reading")!;
 
@@ -578,7 +578,7 @@ test("Gate 6c: withdrawn articles and isolated sources revoke 30-day /api/img-pr
     await sql`INSERT INTO articles (id, source_id, identity_key, url, title, language, timeline_at, discovered_at, body_status, body_text, body_html, grouping_status)
       VALUES (${animArt}, ${SRC_A}, ${animArt}, ${`https://example.org/${animArt}`}, 'Anim Queue Race', 'en', ${RECENT_AT}, ${RECENT_AT}, 'ok', ${LONG_EN_BODY}, ${`<p>Body</p><img src="${animImgUrl}">`}, 'complete')`;
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-      VALUES (${animArt}, 1, 'rule', 'pass', 'ai-models', 'Anim Queue Race', 'Summary', 85, true)`;
+      VALUES (${animArt}, 1, 'rule', 'pass', 'ai-video', 'Anim Queue Race', 'Summary', 85, true)`;
     await publishArticle(animArt, { releasedAt: RECENT_AT });
     const animExp = Math.floor(Date.now() / 1000) + 86_400;
     const signedAnim = `/api/img-proxy?u=${encodeURIComponent(animImgUrl)}&mode=card${AVIF_MODE_SUFFIX}&exp=${animExp}&sig=${signature(animImgUrl, "card", animExp)}`;
@@ -661,7 +661,7 @@ async function publishImageArticle(id: string, sourceId: string, imgUrl: string)
   await sql`INSERT INTO articles (id, source_id, identity_key, url, title, language, timeline_at, discovered_at, body_status, body_text, body_html, grouping_status)
     VALUES (${id}, ${sourceId}, ${id}, ${`https://example.org/${id}`}, ${`Shared Media ${id}`}, 'en', ${RECENT_AT}, ${RECENT_AT}, 'ok', ${LONG_EN_BODY}, ${`<p>Body</p><img src="${imgUrl}">`}, 'complete')`;
   await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected)
-    VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`Shared Media ${id}`}, 'Summary', 85, true)`;
+    VALUES (${id}, 1, 'rule', 'pass', 'ai-video', ${`Shared Media ${id}`}, 'Summary', 85, true)`;
   await publishArticle(id, { releasedAt: RECENT_AT });
 }
 
@@ -882,7 +882,7 @@ test("Gate 5b: real /api/site/topics/:slug sets 1-hour edge cache on page 1 (<=5
     await sql`INSERT INTO articles (id, source_id, identity_key, url, title, language, timeline_at, discovered_at, body_status, body_text, grouping_status)
       VALUES (${id}, ${SRC_A}, ${`ik-${id}`}, ${`https://example.com/${id}`}, ${`${topic.name} item ${i}`}, 'en', ${ts}, ${ts}, 'ok', ${"Substantial topic article content. ".repeat(15)}, 'complete')`;
     await sql`INSERT INTO analyses (article_id, input_revision, origin, relevance, category, title_zh, summary_zh, score, selected, tags)
-      VALUES (${id}, 1, 'rule', 'pass', 'ai-models', ${`${topic.name} 进展 ${i}`}, '摘要。', 85, true, ${[tagName]}::text[])`;
+      VALUES (${id}, 1, 'rule', 'pass', 'ai-video', ${`${topic.name} 进展 ${i}`}, '摘要。', 85, true, ${[tagName]}::text[])`;
     await publishArticle(id, { releasedAt: ts });
   }
   dispatchLocalCacheInvalidation("all");

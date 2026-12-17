@@ -10,7 +10,7 @@
 // (dailyPicks).
 import { addDays } from "@aihot/contracts/time";
 import { SELECTION } from "@aihot/industry/selection";
-import { CATEGORIES, RELEASE } from "@aihot/industry/taxonomy";
+import { CATEGORIES, COMMENTARY_TAGS, RELEASE, UNCLASSIFIED_SECTION } from "@aihot/industry/taxonomy";
 import { isRelease } from "../editorial/vocabulary.ts";
 import { survivingStory } from "../events/identity.ts";
 import { sql } from "../db.ts";
@@ -25,7 +25,7 @@ export interface ReportSectionDef { key: string; label: string }
 export const SECTIONS: readonly ReportSectionDef[] = (() => {
   const seen = new Map<string, ReportSectionDef>();
   for (const c of CATEGORIES) if (!seen.has(c.section)) seen.set(c.section, { key: c.key, label: c.section });
-  return [...seen.values()];
+  return [...seen.values(), UNCLASSIFIED_SECTION];
 })();
 /** Each category's section; several categories may share one, in the order the pack lists them. */
 export const SECTION_OF: Record<string, string> = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.section]));
@@ -33,10 +33,9 @@ export const SECTION_KEY_ORDER: readonly string[] = SECTIONS.map((s) => s.key);
 export const SECTION_KEY_OF: Record<string, string> = Object.fromEntries(
   CATEGORIES.map((c) => [c.key, SECTIONS.find((s) => s.label === c.section)!.key]),
 );
-/** An item without a category goes into the section of the industry category, else into the last one. */
-const DEFAULT_SECTION_DEF = SECTIONS.find((s) => s.label === SECTION_OF.industry) ?? SECTIONS.at(-1)!;
-export const sectionOf = (category: string | null) => SECTION_OF[category ?? ""] ?? DEFAULT_SECTION_DEF.label;
-export const sectionKeyOf = (category: string | null) => SECTION_KEY_OF[category ?? ""] ?? DEFAULT_SECTION_DEF.key;
+/** New material without a category and old category keys must not be reported as a different business. */
+export const sectionOf = (category: string | null) => SECTION_OF[category ?? ""] ?? UNCLASSIFIED_SECTION.label;
+export const sectionKeyOf = (category: string | null) => SECTION_KEY_OF[category ?? ""] ?? UNCLASSIFIED_SECTION.key;
 
 /** A daily's size: the entries readers get in full, and the one-line flashes after them. */
 export const MAIN_ENTRIES = 12;
@@ -47,6 +46,9 @@ const PER_SOURCE = 2;
 const FOLLOW_UP_SOURCES = 4;
 /** The pack's `commentary` categories (how-tos, opinions): a follow-up of theirs is a flash, whoever wrote it. */
 const COMMENTARY = new Set<string>(CATEGORIES.filter((c) => "commentary" in c).map((c) => c.key));
+function isCommentary(item: { category: string | null; tags: string[] }): boolean {
+  return COMMENTARY.has(item.category ?? "") || COMMENTARY_TAGS.has(item.tags[0] ?? "");
+}
 /** Earlier issues a daily remembers. */
 const MEMORY_DAYS = 7;
 
@@ -391,7 +393,7 @@ async function missedFacts(start: Date, end: Date, coveredStories: ReadonlySet<n
     representativePriority(rep) >= 3
     && stat.story_parts >= MISSED_CONSENSUS_PARTICIPANTS
     && (rep.story_id === null || !officialStories.has(rep.story_id))
-    && !COMMENTARY.has(rep.category ?? "")
+    && !isCommentary(rep)
     && (rep.score ?? 0) >= MISSED_CONSENSUS_SCORE_FLOOR,
   );
   return [...official, ...consensus].map(({ key, members }) => ({ key, rows: members }));
@@ -543,7 +545,7 @@ export function arrangeDaily(entries: EditionEntry[]): { main: EditionEntry[]; f
     const related = [...(e.entry.related ?? []), ...roundups.flatMap((r) => [asRelated(r.entry), ...(r.entry.related ?? [])])];
     return { ...e, sourceIds, entry: { ...e.entry, sources: sourceIds.size, related } };
   });
-  const earned = (e: EditionEntry) => !e.previous || (e.authority < 3 && !COMMENTARY.has(e.category ?? "")) || e.entry.sources >= FOLLOW_UP_SOURCES;
+  const earned = (e: EditionEntry) => !e.previous || (e.authority < 3 && !isCommentary(e)) || e.entry.sources >= FOLLOW_UP_SOURCES;
   // A day of nothing but follow-ups still has entries in full.
   const full = live.some(earned) ? earned : () => true;
   const main: EditionEntry[] = [];

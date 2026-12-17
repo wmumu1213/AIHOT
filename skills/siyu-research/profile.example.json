@@ -1,0 +1,9 @@
+{
+  "categories": ["ai-video", "parking", "charging", "enterprise-ai"],
+  "windowHours": 24,
+  "keywords": { "any": [], "exclude": [] },
+  "sourceLabels": {},
+  "sourceIds": [],
+  "maxItems": 8,
+  "style": "short-video"
+}

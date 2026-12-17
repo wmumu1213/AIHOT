@@ -2,7 +2,7 @@
 // button on phones), the phone bar of 精选 and 全部, and search.
 import { useEffect, useRef, useState } from "react";
 import { Form, useNavigation, useSearchParams } from "react-router";
-import { CATEGORY_KEYS, categoryLabel, channelLabel, displayTagIn, type CategoryKey, type ChannelKey } from "@aihot/contracts/taxonomy";
+import { CATEGORY_KEYS, categoryLabel, feedCategoryLabelIn, channelLabel, displayTagIn, type CategoryKey, type ChannelKey } from "@aihot/contracts/taxonomy";
 import { SITE } from "@aihot/site";
 import { IconClose, IconFilter, IconSearch } from "../../components/icons";
 import { Presence } from "../../components/ui/Presence";
@@ -38,11 +38,23 @@ function filterKey(category: CategoryKey | null, channel: ChannelKey): string {
 }
 
 /** Desktop: the filter as a row of tabs beside the search field. */
-export function CategoryTabs({ base, category, channel = "all", layoutId, className = "" }: { base: string; category: CategoryKey | null; channel?: ChannelKey; layoutId: string; className?: string }) {
+export function CategoryTabs({ base, category, channel = "all", layoutId, className = "", compact = false, categories = CATEGORY_KEYS }: { base: string; category: CategoryKey | null; channel?: ChannelKey; layoutId: string; className?: string; compact?: boolean; categories?: readonly CategoryKey[] }) {
   const [params] = useSearchParams();
   const t = useT();
-  const items = filterOptions(base, params, t("全部", "All"), useLocale()).map((o) => ({ ...o, prefetchOnPress: true }));
-  return <PillTabs items={items} active={filterKey(category, channel)} layoutId={layoutId} label={t("筛选", "Filter")} className={className} />;
+  const locale = useLocale();
+  const home = base === "/";
+  const options = filterOptions(base, params, compact ? t("四域", "All") : t("全部", "All"), locale);
+  // A saved shortcut order is display only. A shared link to a hidden category still shows the current filter.
+  const display = category && !categories.includes(category) ? [...categories, category] : categories;
+  const items = [
+    options[0]!,
+    ...(!home || (channel === "firstParty" && !compact) ? [options[1]!] : []),
+    ...display.map((key) => options.find((o) => o.key === key)!),
+  ].map((o) => {
+      const key = CATEGORY_KEYS.find((candidate) => candidate === o.key);
+      return { ...o, label: home && !compact && key ? feedCategoryLabelIn(key, locale) : o.label, prefetchOnPress: true };
+    });
+  return <PillTabs items={items} active={filterKey(category, channel)} layoutId={layoutId} label={home ? t("行业栏目", "Industries") : t("筛选", "Filter")} fill={compact && items.length > 1} size={compact ? "xs" : "md"} className={className} />;
 }
 
 /**

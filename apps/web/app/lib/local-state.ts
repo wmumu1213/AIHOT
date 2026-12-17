@@ -1,4 +1,5 @@
 // Reader state kept in this browser. Existing readers' keys and saved formats must stay readable as-is.
+import { SITE } from "@aihot/site";
 import type { StarredItem } from "@aihot/contracts/sync";
 import { ARTICLE_ID_PATTERN } from "@aihot/contracts/taxonomy";
 import { useEffect, useSyncExternalStore } from "react";
@@ -260,11 +261,11 @@ export function setFontPreference(pref: FontPreference) {
   emit(KEYS.font);
 }
 
-export type ThemePreference = "light" | "dark" | null;
+export type ThemePreference = "light" | "dark" | "auto" | null;
 
 export function getThemePreference(): ThemePreference {
   const v = readRaw(KEYS.theme);
-  return v === "light" || v === "dark" ? v : null;
+  return v === "light" || v === "dark" || v === "auto" ? v : null;
 }
 
 export function setThemePreference(pref: ThemePreference) {
@@ -273,11 +274,11 @@ export function setThemePreference(pref: ThemePreference) {
 }
 
 export function resolvedTheme(pref: ThemePreference = getThemePreference()): "light" | "dark" {
-  if (pref) return pref;
+  if (pref !== "auto") return pref ?? SITE.defaultTheme;
   try {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   } catch {
-    return "light";
+    return SITE.defaultTheme;
   }
 }
 
@@ -306,8 +307,8 @@ export function useAppearanceSync() {
   useEffect(() => {
     // Read the stored choice itself: during hydration the hook still reports the server's "none".
     const current = getThemePreference();
-    applyTheme(resolvedTheme(current), current === null);
-    if (current !== null) return;
+    applyTheme(resolvedTheme(current), current === "auto");
+    if (current !== "auto") return;
     let query: MediaQueryList;
     try {
       query = window.matchMedia("(prefers-color-scheme: dark)");
@@ -334,7 +335,7 @@ export function watchAppearance(onChange: (change: "theme" | "font") => void): (
 }
 
 /** Inline script run before paint so the first frame already has the reader's appearance. */
-export const APPEARANCE_BOOT_SCRIPT = `(function(){var f='system';try{f=localStorage.getItem('${KEYS.font}')==='browser'?'browser':'system'}catch(e){}document.documentElement.setAttribute('data-font',f);try{var t=localStorage.getItem('${KEYS.theme}');if(t==='light'||t==='dark'){var c=t==='dark'?'${THEME_COLOR.dark}':'${THEME_COLOR.light}';document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c})}else{t=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','light')}})();`;
+export const APPEARANCE_BOOT_SCRIPT = `(function(){var f='system';try{f=localStorage.getItem('${KEYS.font}')==='browser'?'browser':'system'}catch(e){}document.documentElement.setAttribute('data-font',f);try{var saved=localStorage.getItem('${KEYS.theme}');var t=saved==='auto'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):saved==='light'||saved==='dark'?saved:'${SITE.defaultTheme}';if(saved!=='auto'){var c=t==='dark'?'${THEME_COLOR.dark}':'${THEME_COLOR.light}';document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=c})}document.documentElement.setAttribute('data-theme',t)}catch(e){document.documentElement.setAttribute('data-theme','${SITE.defaultTheme}')}})();`;
 
 // changelog red dot
 function getChangelogSeen(): string | null {
@@ -394,7 +395,7 @@ export interface ExportBundle {
 
 export function exportBundle(): ExportBundle {
   const pref = getThemePreference();
-  return { version: 1, starred: getStarred(), read: getReadIds(), theme: pref ?? "auto", font: getFontPreference() ?? "system" };
+  return { version: 1, starred: getStarred(), read: getReadIds(), theme: pref ?? SITE.defaultTheme, font: getFontPreference() ?? "system" };
 }
 
 export interface ImportReport {
@@ -483,7 +484,7 @@ function mergeLocalData(incoming: { starred: unknown[]; read: unknown[]; theme: 
   const readFailed = !writeRaw(KEYS.read, JSON.stringify([...readIds, ...readAdditions.slice(0, readRoom)]));
 
   let themeApplied = false;
-  if (!getThemePreference() && (incoming.theme === "light" || incoming.theme === "dark")) {
+  if (!getThemePreference() && (incoming.theme === "light" || incoming.theme === "dark" || incoming.theme === "auto")) {
     themeApplied = writeRaw(KEYS.theme, incoming.theme);
   }
   const fontApplied = !getFontPreference() && incoming.font === "browser" && writeRaw(KEYS.font, "browser");

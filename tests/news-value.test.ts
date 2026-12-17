@@ -103,7 +103,7 @@ async function report(text: string, scope = "single", selected = true, from = so
     bodyText: text, bodyStatus: "ok", via: "fetch", publishedAt,
   });
   await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,title_zh,summary_zh,category,score,selected,output)
-    VALUES(${articleId},1,'rule','pass',${text},${text},'ai-products',80,${selected},
+    VALUES(${articleId},1,'rule','pass',${text},${text},'enterprise-ai',80,${selected},
       ${sql.json({ scope, fact: scope === "composite" ? null : { title: text, subject: text, action, object: text } })})`;
   await publishArticle(articleId);
   return articleId;
@@ -243,7 +243,7 @@ test("a material revision rechecks value cleanly while keeping its confirmed fac
       bodyStatus: "ok", via: "fetch", publishedAt: article!.published_at,
     });
     await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,title_zh,summary_zh,category,score,selected,output)
-      VALUES(${id},${revision},'rule','pass',${revised},${revised},'ai-products',80,true,
+      VALUES(${id},${revision},'rule','pass',${revised},${revised},'enterprise-ai',80,true,
         ${sql.json({ scope: "single", fact: { title: revised, subject: text, action, object: text } })})`;
     assert.equal((await state(id)).grouping_status, "pending");
 
@@ -591,7 +591,7 @@ test("a revision that lets the owner's article into selection replaces their pos
   const revised = text + "文章补全";
   await upsertMaterial({ sourceId: ownArticles, url: row!.url, title: revised, bodyText: revised, bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000) });
   await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,title_zh,summary_zh,category,score,selected,output)
-    VALUES(${article},2,'rule','pass',${revised},${revised},'ai-products',80,true,${sql.json({ scope: "single", fact: { title: revised, subject: text, action: "发布", object: text } })})`;
+    VALUES(${article},2,'rule','pass',${revised},${revised},'enterprise-ai',80,true,${sql.json({ scope: "single", fact: { title: revised, subject: text, action: "发布", object: text } })})`;
   const result = await groupArticle(article);
   assert.deepEqual([result.verdict, result.retired], ["kept", [post]]);
   assert.deepEqual([(await state(article)).selected, (await state(post)).selected], [true, false]);
@@ -636,7 +636,7 @@ test("a revision of an owner's post that stayed out does not bring its card back
   const revised = text + "帖子改了措辞";
   await upsertMaterial({ sourceId: ownPosts, url: row!.url, title: revised, bodyText: revised, bodyStatus: "ok", via: "fetch", publishedAt: new Date(Date.now() - 60_000) });
   await sql`INSERT INTO analyses(article_id,input_revision,origin,relevance,title_zh,summary_zh,category,score,selected,output)
-    VALUES(${post},2,'rule','pass',${revised},${revised},'ai-products',80,true,${sql.json({ scope: "single", fact: { title: revised, subject: text, action: "发布", object: text } })})`;
+    VALUES(${post},2,'rule','pass',${revised},${revised},'enterprise-ai',80,true,${sql.json({ scope: "single", fact: { title: revised, subject: text, action: "发布", object: text } })})`;
   assert.equal((await groupArticle(post)).verdict, "kept");
   assert.deepEqual([(await state(post)).selected, (await state(article.id)).selected], [false, true]);
   activeEditorialIndex.clear();
