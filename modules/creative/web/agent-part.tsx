@@ -42,4 +42,25 @@ function PersonalSkill() {
     </details>
   );
 }
-export default { Banner: PersonalSkill } satisfies AgentPart;
+function CollectionSkill() {
+  const t = useT();
+  return (
+    <details className="card mb-5 p-4">
+      <summary className="cursor-pointer py-2 font-semibold">{t("Agent 技能：按授权范围采集与核对信源", "Agent skill: collect and verify within approved sources")}</summary>
+      <div className="space-y-3 py-2 text-ui-body-sm leading-relaxed text-ink-2">
+        <p>{t("用已获准的信源查找行业变化。输出原文、观测时间与覆盖缺口，不把搜索摘要或创作推测当新闻事实。", "Track industry changes with approved sources. Keep original links, observation times and coverage gaps; search snippets and creative ideas are not verified news.")}</p>
+        <p>{t("先在", "Set the scope in")} <a href="/sources" className="text-accent underline">{t("信源设置", "Source settings")}</a>{t("登记、预览并确认信源。配置技能不会自动打开采集总开关，也不会接入平台账号。", ". Configuring the skill never switches on global collection or connects platform accounts.")}</p>
+        <pre className="overflow-auto rounded-control bg-well p-2" tabIndex={0}>node skills/siyu-collection/scripts/collect.mjs plan</pre>
+        <p>{t("这条命令只检查采集计划，不联网。可另行从本机公开结果或授权导出的文件读取；实际定时采集仍由已启用的本机任务进程运行。", "This command checks the plan without network access. The skill can read the local public output or an approved export; scheduled collection still runs in an explicitly enabled local worker.")}</p>
+        <pre className="overflow-auto rounded-control bg-well p-2" tabIndex={0}>node skills/siyu-collection/scripts/social-intake.mjs --input social-observations.json</pre>
+        <p>{t("小红书、抖音和 B 站：整理本人提供的链接或获授权导出，生成待核验线索。这个入口不等于自动接通平台榜单。", "Xiaohongshu, Douyin and Bilibili: review supplied links or authorized exports as unverified leads. This does not connect live platform rankings.")}</p>
+        <p>{t("在仓库内的 Agent 中使用", "In an agent with this checkout, use")} <code>skills/siyu-collection/SKILL.md</code>{t("。采集失败、从未采集和确实没有新增要分开报告。", ". Report failed, unobserved and successful-but-empty runs separately.")}</p>
+      </div>
+    </details>
+  );
+}
+
+function AgentSkills() {
+  return <><CollectionSkill /><PersonalSkill /></>;
+}
+export default { Banner: AgentSkills } satisfies AgentPart;

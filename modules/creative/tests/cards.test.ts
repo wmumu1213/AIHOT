@@ -92,3 +92,48 @@ test("newer browser tabs, blocked storage, quota errors and invalid writes canno
   assert.equal(persist([], saved, read, write), "saved");
   assert.equal(stored, "[]");
 });
+
+test("a creative outline keeps source evidence separate from the hypothesis, with no automatic adoption", () => {
+  const topic = hotDraft({ story: { title, publicId: "event-4" }, sourceNames: ["本地消息"], summary: "此处仅为站内摘要" });
+  assert.ok(topic);
+  const draft = pitch(topic);
+  assert.equal(draft.evidence, title + "\n此处仅为站内摘要");
+  assert.ok(!draft.body.includes("此处仅为站内摘要"));
+  assert.equal(draft.source, topic.source);
+  assert.equal(draft.progress, undefined);
+  assert.equal(pitch({ ...topic, body: "字".repeat(6000) }).evidence?.length, 1000);
+  assert.equal(validDraft({ ...topic, evidence: "只有创意才能绑定依据" }), null);
+  const original = { ...blank("idea"), title: "自创", body: "个人选题" };
+  assert.deepEqual(decode(JSON.stringify([{ ...card, ...original }])), [{ ...card, ...original }]);
+  assert.equal(validDraft({ ...original, evidence: null }), null);
+  assert.equal(validDraft({ ...original, evidence: "字".repeat(1001) }), null);
+});
+
+test("only confirmed use in a named and versioned work or decision counts as adoption", () => {
+  const idea = { ...card, ...pitch(card) };
+  const progress = { status: "adopted", artifact: "设备改造决策", version: "v2", note: "对照 5 次", confirmed: true };
+  const adopted = { ...idea, progress };
+  assert.deepEqual(decode(JSON.stringify([adopted])), [adopted]);
+  assert.equal(validDraft({ ...card, progress }), null);
+  assert.equal(duplicate([idea], { ...idea, progress: { ...progress, status: "adopted" } }), true);
+  for (const bad of [
+    { artifact: "" }, { version: "  " }, { note: "字".repeat(501) }, { artifact: "字".repeat(241) }, { version: "x".repeat(81) },
+    { confirmed: false }, { confirmed: 1 }, { confirmed: "true" }, { status: "copied" }, { status: "saved" }, { status: "chosen" },
+  ]) {
+    assert.equal(validDraft({ ...idea, progress: { ...progress, ...bad } }), null);
+    assert.equal(decode(JSON.stringify([{ ...idea, progress: { ...progress, ...bad } }])), null);
+  }
+});
+
+test("choosing, testing and dropping ideas remain distinct, preserving trial notes after export", () => {
+  const idea = { ...card, ...pitch(card) };
+  const candidate = { status: "chosen", note: "", artifact: "", version: "", confirmed: false };
+  assert.deepEqual(decode(JSON.stringify([{ ...idea, progress: candidate }])), [{ ...idea, progress: candidate }]);
+  assert.equal(validDraft({ ...idea, progress: { ...candidate, confirmed: true } }), null);
+  for (const status of ["tried", "abandoned"]) {
+    const progress = { ...candidate, status, note: "缺少入口照片" };
+    assert.deepEqual(decode(JSON.stringify([{ ...idea, progress }])), [{ ...idea, progress }]);
+    assert.equal(validDraft({ ...idea, progress: { ...progress, note: "  " } }), null);
+    assert.equal(validDraft({ ...idea, progress: { ...progress, artifact: "not adopted" } }), null);
+  }
+});

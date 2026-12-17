@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./module.ts",
+    "./server": "./server.ts",
     "./web": "./web.tsx"
   }
 }

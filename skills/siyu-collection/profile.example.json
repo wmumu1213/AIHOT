@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {"id":"rss-runway-dev","name":"Runway 开发者更新","topic":"AI 视频创作","kind":"rss","hosts":["docs.dev.runwayml.com"],"approved":false},
+    {"id":"rss-google-labs","name":"Google Labs","topic":"AI 视频创作","kind":"rss","hosts":["blog.google"],"approved":false},
+    {"id":"web-cq-urban-projects","name":"重庆市城市管理局 · 基层动态","topic":"停车","kind":"web_list","hosts":["cgj.cq.gov.cn"],"approved":false},
+    {"id":"web-wuhan-transport","name":"武汉市交通运输局 · 交通要闻","topic":"停车","kind":"web_list","hosts":["jtj.wuhan.gov.cn"],"approved":false},
+    {"id":"json-nea-releases","name":"国家能源局 · 新闻发布","topic":"充电","kind":"json_list","hosts":["www.nea.gov.cn"],"approved":false},
+    {"id":"web-ndrc-notices","name":"国家发展改革委 · 政策通知","topic":"充电","kind":"web_list","hosts":["www.ndrc.gov.cn"],"approved":false},
+    {"id":"rss-microsoft-copilot","name":"Microsoft Copilot 博客","topic":"企业 AI 应用","kind":"rss","hosts":["www.microsoft.com"],"approved":false},
+    {"id":"rss-github-ai","name":"GitHub Blog · AI & ML","topic":"企业 AI 应用","kind":"rss","hosts":["blog.github.com","github.blog"],"approved":false},
+    {"id":"rss-google-workspace","name":"Google Workspace","topic":"企业 AI 应用","kind":"rss","hosts":["blog.google"],"approved":false},
+    {"id":"rss-hugging-face","name":"Hugging Face Blog","topic":"AI 视频创作 / 企业 AI 应用","kind":"rss","hosts":["huggingface.co"],"approved":false}
+  ]
+}

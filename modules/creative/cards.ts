@@ -8,7 +8,34 @@ export const kinds = {
   prompt: L("优秀提示词", "Prompts"),
 };
 export type Kind = keyof typeof kinds;
-export type Draft = { kind: Kind; title: string; source: string; body: string; context: string };
+// Old cards, including offline Agent exports, have neither field. Missing progress means draft.
+export type Progress = {
+  status: "chosen" | "tried" | "adopted" | "abandoned";
+  note: string;
+  artifact: string;
+  version: string;
+  confirmed: boolean;
+};
+export type Draft = {
+  kind: Kind; title: string; source: string; body: string; context: string;
+  evidence?: string; progress?: Progress;
+};
+export const ideaLimit = { evidence: 1000, note: 500, artifact: 240, version: 80 };
+
+function validProgress(input: unknown): Progress | null {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return null;
+  const p = input as Progress;
+  if (p.status !== "chosen" && p.status !== "tried" && p.status !== "adopted" && p.status !== "abandoned") return null;
+  for (const field of ["note", "artifact", "version"] as const) {
+    if (typeof p[field] !== "string" || p[field].length > ideaLimit[field]) return null;
+  }
+  const { status, confirmed } = p;
+  const note = p.note.trim(), artifact = p.artifact.trim(), version = p.version.trim();
+  if ((status === "tried" || status === "abandoned") && !note) return null;
+  if (status === "adopted" ? (!artifact || !version || confirmed !== true) : (artifact || version || confirmed !== false)) return null;
+  return { status, note, artifact, version, confirmed };
+}
+
 export type Card = Draft & { id: string; updated: string };
 export const key = "creative-cards-v1";
 export const limit = { title: 240, source: 2048, body: 6000, context: 1000 };
@@ -39,7 +66,17 @@ export function validDraft(input: unknown): Draft | null {
   if (!title || source === null || (!source && (d.kind === "topic" || d.kind === "meme"))) return null;
   if (d.kind !== "topic" && !body) return null;
   if ((d.kind === "meme" || d.kind === "prompt") && !context) return null;
-  return { kind: d.kind, title, source, body, context };
+  const draft: Draft = { kind: d.kind, title, source, body, context };
+  if (d.evidence !== undefined) {
+    if (d.kind !== "idea" || typeof d.evidence !== "string" || d.evidence.length > ideaLimit.evidence) return null;
+    if (d.evidence.trim()) draft.evidence = d.evidence.trim();
+  }
+  if (d.progress !== undefined) {
+    const progress = validProgress(d.progress);
+    if (d.kind !== "idea" || !progress) return null;
+    draft.progress = progress;
+  }
+  return draft;
 }
 
 export function duplicate(rows: Card[], d: Draft): boolean {
@@ -96,11 +133,12 @@ export function pitch(d: Draft): Draft {
       : /视频|分镜|镜头|运镜|文生图|拍摄|video/i.test(text)
         ? ["把演示片换成同一段真实分镜，哪一帧最先露馅？", "同一脚本并排播放两个版本，在动作交接处定格。", "核对生成次数、可用秒数、返工时间和素材授权。"]
         : ["把新工具拿掉，同一个人完成这件事要多做哪一步？", "并排记录原流程和新流程，保留一次失败后的人工处理。", "核对相同任务量下的总耗时、复核和返工成本。"];
-  const seed = d.kind === "meme" ? "借用反差，不照搬台词和人物。先核对原梗语境：" + d.body.slice(0, 150)
-    : d.body.slice(0, 150);
+  // Keep the lead apart from the creative text; a digest is a lead, not a checked quote.
+  const seed = d.kind === "meme" ? "借用反差，不照搬台词和人物。先核对原梗语境。" : "";
   return {
     kind: "idea", title: d.title, source: d.source,
-    body: [seed && "素材：" + seed, "开场提问：" + focus[0], "镜头设计：" + focus[1], "拍前验证：" + focus[2]].filter(Boolean).join("\n"),
+    evidence: [d.title, d.body].filter(Boolean).join("\n").slice(0, ideaLimit.evidence),
+    body: [seed, "开场提问：" + focus[0], "镜头设计：" + focus[1], "拍前验证：" + focus[2]].filter(Boolean).join("\n"),
     context: d.context,
   };
 }

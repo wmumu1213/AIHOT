@@ -8,7 +8,7 @@ const at = process.argv.indexOf("--base");
 const base = (at > 0 ? process.argv[at + 1] : process.env.SITE_URL) ?? "http://localhost:3000";
 
 const PAGES = ["/", "/all", "/hot", "/daily", "/daily/archive", "/topics", "/starred", "/agent", "/about", "/changelog", "/feedback", "/terms", "/privacy", "/more"];
-if (MODULES.some((m) => m.name === "creative")) PAGES.push("/creative");
+if (MODULES.some((m) => m.name === "creative")) PAGES.push("/creative", "/sources");
 const MACHINE: Array<[path: string, type: RegExp]> = [
   ["/api/health", /json/],
   ["/api/v1/items", /json/],

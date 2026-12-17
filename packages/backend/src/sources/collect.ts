@@ -36,9 +36,11 @@ export interface CollectResult {
   error?: string;
 }
 
-export async function loadSource(id: string): Promise<SourceRow | null> {
-  const [s] = await sql<SourceRow[]>`
-    SELECT id, name, kind, config, tier, participation_mode, uses, interval_minutes, enabled, cursor, fail_count, health, last_error, last_ok_at, next_fetch_at
+type LoadedSource = SourceRow & { collectionVersion: string };
+
+export async function loadSource(id: string): Promise<LoadedSource | null> {
+  const [s] = await sql<LoadedSource[]>`
+    SELECT id, name, kind, config, tier, participation_mode, uses, interval_minutes, enabled, cursor, fail_count, health, last_error, last_ok_at, next_fetch_at, updated_at::text AS "collectionVersion"
     FROM sources WHERE id = ${id}`;
   return s ?? null;
 }
@@ -202,7 +204,7 @@ function applyDetail(c: CollectionCandidate, got: Awaited<ReturnType<typeof fetc
  * recoverable failure cannot keep taking the budget from all later entries.
  */
 export async function enrichDetails(candidates: CollectionCandidate[], source: SourceRow, known: Map<string, StoredDetail>,
-  opts: { budget: number; after?: string; datedOut: DatedOut; retries: Retries; admits: (c: Candidate) => boolean }): Promise<DetailReads> {
+  opts: { budget: number; after?: string; datedOut: DatedOut; retries: Retries; admits: (c: Candidate) => boolean; beforeRead?: () => Promise<void> }): Promise<DetailReads> {
   const rules = detailRulesOf(source);
   const reads: DetailReads = { attempts: 0, pending: 0, failures: [], refused: [], listed: new Map(), retries: {} };
   let providerBudgetSpent = false;
@@ -230,6 +232,13 @@ export async function enrichDetails(candidates: CollectionCandidate[], source: S
       reads.pending += 1;
       if (retry) reads.retries[c.identityKey!] = retry;
     } else {
+      await opts.beforeRead?.();
+      // Recheck counters after the asynchronous permission check.
+      if (providerBudgetSpent || reads.attempts >= opts.budget) {
+        reads.pending += 1;
+        if (retry) reads.retries[c.identityKey!] = retry;
+        return;
+      }
       reads.attempts += 1;
       reads.after = c.identityKey;
       try {
@@ -267,23 +276,52 @@ export async function enrichDetails(candidates: CollectionCandidate[], source: S
  * feed's text), the page's head is read once. An article without a body yet takes its cover when the body is
  * extracted from its page.
  */
-async function storeCover(articleId: string, sourceId: string, created: boolean, c: CollectionCandidate, kind: string): Promise<void> {
+async function storeCover(articleId: string, sourceId: string, created: boolean, c: CollectionCandidate, kind: string, checkSource?: CheckSource): Promise<void> {
   if (c.bodyStatus !== "ok" || !c.bodyHtml || hasPicture(c.bodyHtml) || !pageFetchable(c.url, kind)) return;
-  const cover = c.cover !== undefined ? c.cover : created ? await fetchArticleCover(c.url, sourceId) : null;
+  const cover = c.cover !== undefined ? c.cover : created
+    ? await fetchArticleCover(c.url, sourceId, checkSource ? () => checkSource(sql) : undefined) : null;
   if (!cover) return;
   await sql.begin(async (tx) => {
+    await checkSource?.(tx);
     const set = await tx`UPDATE articles SET cover = ${tx.json(cover as never)} WHERE id = ${articleId} AND cover IS NULL RETURNING id`;
     if (set.length) await refreshShownMedia(tx, articleId);
   });
 }
 
-async function store(source: Pick<SourceRow, "id" | "kind" | "participation_mode">, candidates: CollectionCandidate[], backfill: string | null) {
+class CollectionSuperseded extends Error {
+  constructor() { super("source changed or paused during collection"); }
+}
+
+type CheckSource = (db: Db) => Promise<void>;
+
+async function queueIfCurrent(articleId: string, checkSource?: CheckSource): Promise<void> {
+  if (!checkSource) { await queueProcessing(articleId); return; }
+  await sql.begin(async (tx) => {
+    await checkSource(tx);
+    await queueProcessing(articleId, { db: tx });
+  });
+}
+
+async function assertScheduledRssCurrent(db: Db, source: LoadedSource, lock: boolean): Promise<void> {
+  // Exact database precision catches pause/resume even if the source is enabled again.
+  const [current] = await db`SELECT id FROM sources WHERE id = ${source.id}
+    AND enabled AND updated_at::text = ${source.collectionVersion} ${lock ? db`FOR UPDATE` : db``}`;
+  if (!current) throw new CollectionSuperseded();
+}
+
+async function store(source: Pick<SourceRow, "id" | "kind" | "participation_mode">, candidates: CollectionCandidate[], backfill: string | null, checkSource?: CheckSource) {
   let created = 0;
   let revised = 0;
   for (const c of candidates) {
     const material = { ...c, sourceId: source.id, via: "fetch" as const, backfill };
     let res;
-    try { res = await upsertMaterial(material); }
+    try {
+      res = checkSource ? await sql.begin(async (tx) => {
+        // Do not hold the source lock across HTTP requests.
+        await checkSource(tx);
+        return upsertMaterial(material, tx);
+      }) : await upsertMaterial(material);
+    }
     catch (error) {
       if (!(error instanceof PresentationMismatch)) throw error;
       // Same wording, a layout the translation cannot follow: the article's transaction retained the
@@ -292,15 +330,22 @@ async function store(source: Pick<SourceRow, "id" | "kind" | "participation_mode
     }
     // A successful page with no matching field is complete too. Otherwise an undated article at
     // the front of a listing would consume the detail budget forever and strand the remaining ones.
-    if (c.detailRules) await sql`UPDATE articles SET raw = jsonb_set(
-      CASE WHEN jsonb_typeof(raw) = 'object' THEN raw ELSE '{}'::jsonb END,
-      '{collectionDetail}', ${sql.json({ rules: c.detailRules })}) WHERE id = ${res.articleId} AND source_id = ${source.id}`;
+    if (c.detailRules) {
+      const updateDetail = async (db: Db) => {
+        await checkSource?.(db);
+        await db`UPDATE articles SET raw = jsonb_set(
+          CASE WHEN jsonb_typeof(raw) = 'object' THEN raw ELSE '{}'::jsonb END,
+          '{collectionDetail}', ${db.json({ rules: c.detailRules })}) WHERE id = ${res.articleId} AND source_id = ${source.id}`;
+      };
+      if (checkSource) await sql.begin(updateDetail);
+      else await updateDetail(sql);
+    }
     // Only editorial articles are shown on public pages with covers; skip cover page fetches for non-editorial feeds.
-    if (source.participation_mode === "editorial") await storeCover(res.articleId, source.id, res.created, c, source.kind);
     if (res.created) created += 1;
     if (res.revised) revised += 1;
+    if (source.participation_mode === "editorial") await storeCover(res.articleId, source.id, res.created, c, source.kind, checkSource);
     // Extraction first when the source wants full text and none came with the listing, else analysis.
-    if (res.processingNeeded) await queueProcessing(res.articleId);
+    if (res.processingNeeded) await queueIfCurrent(res.articleId, checkSource);
   }
   return { created, revised };
 }
@@ -431,6 +476,9 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     return { sourceId, status: "skipped", found: 0, created: 0, revised: 0 };
   }
 
+  const checkSource = source.kind === "rss" && !opts.force
+    ? (db: Db) => assertScheduledRssCurrent(db, source, db !== sql)
+    : undefined;
   const startedAt = new Date();
   const isHttp = source.kind === "rss" || source.kind === "web_list" || source.kind === "json_list";
   const firstImport = !source.cursor?.initializedAt;
@@ -462,6 +510,7 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     const rules = detailRulesOf(source);
     const vKey = source.kind === "rss" ? "rss" : "listing";
     if (isHttp) {
+      await checkSource?.(sql);
       // Changed detail rules require the listing again even when its bytes did not change.
       const expiredDates = Object.values(source.cursor?.detailDatedOut ?? {}).some(read => !currentDateRead(read as DatedOut[string]));
       const force = Boolean(opts.force || expiredDates || !!rules && source.cursor?.detailRules !== rules);
@@ -495,6 +544,7 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
       detail = { pages: x.pages, truncated: x.truncated, backlog: x.backlog.length, backlogPages: x.backlogPages, dropped: x.dropped };
     }
     found = candidates.length;
+    await checkSource?.(sql);
     candidates = await listingEntries(source, candidates);
     // Admission of old archive entries and detail recovery both need the same stored identities.
     // A later date correction must still reach material that was already admitted without a date.
@@ -506,6 +556,7 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     if (firstImport) candidates = candidates.slice(0, Number(source.config._aihot?.initialBackfillLimit ?? 30));
     const reads = await enrichDetails(candidates, source, known, {
       budget: Number(d?.maxFetches ?? 0), admits,
+      beforeRead: checkSource ? () => checkSource(sql) : undefined,
       after: source.cursor?.detailRules === rules ? source.cursor?.detailAfter : undefined,
       datedOut: source.cursor?.detailRules === rules ? source.cursor?.detailDatedOut ?? {} : {},
       retries: source.cursor?.detailRules === rules ? source.cursor?.detailRetries ?? {} : {},
@@ -533,10 +584,12 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     if (found) { nextCursor.detailDatedOut = datedOut; nextCursor.detailRetries = reads.retries; }
     if (!d || !Object.keys(nextCursor.detailDatedOut ?? {}).length) delete nextCursor.detailDatedOut;
     if (!d || !Object.keys(nextCursor.detailRetries ?? {}).length) delete nextCursor.detailRetries;
-    const stored = await store(source, candidates, firstImport ? "first-import" : null);
+    await checkSource?.(sql);
+    const stored = await store(source, candidates, firstImport ? "first-import" : null, checkSource);
     ({ created, revised } = stored);
-    const scheduled = await fillScheduledPublications(sourceId);
-    for (const id of scheduled) await queueProcessing(id);
+    await checkSource?.(sql);
+    const scheduled = await fillScheduledPublications(sourceId, checkSource);
+    for (const id of scheduled) await queueIfCurrent(id, checkSource);
 
     const cursorChanged = stableCursorState(nextCursor) !== stableCursorState(source.cursor);
     const unchangedNoOp = deferRun && (notModified || found === 0) && created === 0 && revised === 0 && scheduled.length === 0
@@ -553,6 +606,7 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
         const flushedSkipped = skippedOkCounts.get(sourceId) ?? 0;
         const heartbeatDetail = flushedSkipped > 0 ? { skippedOk: flushedSkipped } : null;
         await sql.begin(async (tx) => {
+          await checkSource?.(tx);
           await tx`INSERT INTO fetch_runs (source_id, started_at, finished_at, status, found_count, new_count, detail)
             VALUES (${sourceId}, ${startedAt}, now(), 'ok', ${found}, 0, ${heartbeatDetail ? tx.json(heartbeatDetail as never) : null})`;
           if (needsNextFetch) {
@@ -566,7 +620,10 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
         consumeSkippedOk(sourceId, flushedSkipped);
       } else {
         if (needsNextFetch) {
-          await sql`UPDATE sources SET next_fetch_at = now() + make_interval(mins => interval_minutes) WHERE id = ${sourceId}`;
+          await sql.begin(async (tx) => {
+            await checkSource?.(tx);
+            await tx`UPDATE sources SET next_fetch_at = now() + make_interval(mins => interval_minutes) WHERE id = ${sourceId}`;
+          });
         }
         recordSkippedOk(sourceId);
       }
@@ -580,6 +637,7 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
     const flushedSkipped = skippedOkCounts.get(sourceId) ?? 0;
     const runDetail = flushedSkipped > 0 ? { ...(detail ?? {}), skippedOk: flushedSkipped } : detail;
     await sql.begin(async (tx) => {
+      await checkSource?.(tx);
       await recordFetch(tx, sourceId, runId, { found, created, detail: runDetail, cursor: nextCursor, startedAt, owner });
       if (learnedXUserId) {
         await tx`UPDATE sources SET config = jsonb_set(config, '{xUserId}', to_jsonb(${learnedXUserId}::text)) WHERE id = ${sourceId} AND config->>'xUserId' IS NULL`;
@@ -598,11 +656,25 @@ export async function collectSource(sourceId: string, opts: { force?: boolean; x
       await sql`UPDATE sources SET next_fetch_at = least(coalesce(next_fetch_at, now()), now() + interval '2 minutes') WHERE id = ${sourceId}`;
       throw error;
     }
+    const skipped = async (stale: CollectionSuperseded): Promise<CollectResult> => {
+      if (runId !== null) await sql`UPDATE fetch_runs SET status = 'skipped', finished_at = now(), found_count = ${found}, new_count = ${created},
+        error = ${stale.message} WHERE id = ${runId} AND status = 'running'`;
+      return { sourceId, status: "skipped", found, created, revised, error: stale.message };
+    };
+    if (error instanceof CollectionSuperseded) return skipped(error);
     const message = String(error instanceof Error ? error.message : error).slice(0, 1000);
     const owner = runId === null ? await runOwner() : undefined;
     const flushedSkipped = skippedOkCounts.get(sourceId) ?? 0;
     const failDetail = flushedSkipped > 0 ? { skippedOk: flushedSkipped } : null;
-    await sql.begin(tx => recordFetch(tx, sourceId, runId, { found, created, detail: failDetail, error: message, cause: failureCause(error), startedAt, owner }));
+    try {
+      await sql.begin(async (tx) => {
+        await checkSource?.(tx);
+        await recordFetch(tx, sourceId, runId, { found, created, detail: failDetail, error: message, cause: failureCause(error), startedAt, owner });
+      });
+    } catch (stale) {
+      if (stale instanceof CollectionSuperseded) return skipped(stale);
+      throw stale;
+    }
     consumeSkippedOk(sourceId, flushedSkipped);
     return { sourceId, status: "failed", found, created, revised, error: message };
   }

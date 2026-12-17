@@ -1,7 +1,6 @@
 // Site operator command: no HTTP route, credential provisioning, scheduler or collector startup.
-import { isIP } from "node:net";
 import { parseArgs, type ParseArgsOptionDescriptor } from "node:util";
-import { isBlockedAddress } from "@aihot/backend/lib/url";
+import { address, displayUrl, checkFreeWebsite, canPreview } from "@aihot/backend/admin/source-website";
 
 const HELP = [
   "用法：node --env-file-if-exists=.env scripts/manage-sources.ts <命令>",
@@ -74,22 +73,6 @@ function utc(input: string, label: string): string {
   return date.toISOString();
 }
 
-/** Offline input validation only. Actual collection must still use the guarded HTTP stack. */
-function address(input: unknown): URL {
-  const u = typeof input === "string" && /^https?:\/\//i.test(input) && !/\s|\\/u.test(input)
-    ? URL.parse(input) : null;
-  if (!u || u.username || u.password || u.hash) throw new Error("只支持无账号、密码和片段的 HTTP(S) 网址");
-  const h = u.hostname.replace(/^\[|\]$/g, "").replace(/\.$/, "");
-  if (isIP(h) ? isBlockedAddress(h) : !h.includes(".") || /\.(?:local|internal|localhost)$/.test(h)) {
-    throw new Error("只支持公共网站地址");
-  }
-  if (h === "r.jina.ai" || h === "s.jina.ai") throw new Error("此命令不配置付费阅读代理");
-  if ([...u.searchParams.keys()].some(k => /(?:token|password|secret|signature|api[-_]?key|auth)/i.test(k))) {
-    throw new Error("不要在网站地址中填写凭据");
-  }
-  return u;
-}
-
 function validatedId(input: string, add = false): string {
   if (!(add ? NEW_ID : ID).test(input)) throw new Error("无效的信源 ID；新增 ID 请用 3–80 个小写字母、数字或连字符");
   return input;
@@ -154,21 +137,6 @@ export function parseSourceCommand(argv: string[], now = Date.now()): Command {
   };
 }
 
-/** Do not put parameters (which can include secrets in old sources) into screenshots or shell logs. */
-function displayUrl(input: unknown): string | null {
-  const u = typeof input === "string" ? URL.parse(input) : null;
-  return u && ["http:", "https:"].includes(u.protocol) ? u.origin + u.pathname : null;
-}
-
-function checkFreeWebsite(source: { kind: string; config: Record<string, unknown> }): { kind: "rss" | "web_list"; config: Record<string, unknown> } {
-  const { kind, config } = source;
-  if ((kind !== "rss" && kind !== "web_list") || config.adapter !== undefined || config.detail !== undefined) {
-    throw new Error("此命令只支持直接读取的 RSS 或网页列表；其他采集方式须按站点运维流程审核");
-  }
-  address(kind === "rss" ? config.feedUrl : config.url);
-  return { kind, config };
-}
-
 async function run(command: Exclude<Command, { type: "help" }>) {
   if (!process.env.DATABASE_URL?.trim()) throw new Error("请明确指定目标站点的 DATABASE_URL");
   const { closeDb } = await import("@aihot/backend/db");
@@ -196,7 +164,7 @@ async function run(command: Exclude<Command, { type: "help" }>) {
     }
     if (command.type === "preview" || command.type === "enable") {
       const { config } = await import("@aihot/backend/config");
-      if (config.allowPrivateNetworkFetch || config.privateFeedHosts.length || !config.egressPinDns) {
+      if (!canPreview(config)) {
         throw new Error("预览和启用要求保留公共网络检查，以及出站代理的 DNS 地址锁定");
       }
       const validated = checkFreeWebsite(source);

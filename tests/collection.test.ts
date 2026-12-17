@@ -744,3 +744,87 @@ test("a storage failure in the tail does not advance the feed's validator; the r
   assert.equal((await collectSource(id)).found, 0);
   assert.equal(listing.requests.at(-1)!.status, 304);
 });
+
+test("scheduled RSS discards an in-flight response after pause, including pause then resume", async () => {
+  for (const action of ["normal", "pause", "resume"] as const) {
+    const id = `rss-fence-${action}-${T}`;
+    const entered = gate();
+    const release = gate();
+    let hits = 0;
+    const server = http.createServer(async (_req, res) => {
+      hits++;
+      entered.open();
+      await release.promise;
+      res.setHeader("content-type", "application/rss+xml");
+      res.end(`<rss version="2.0"><channel><title>Fixture</title><item><title>Held feed item</title><link>${base}/story</link><pubDate>${new Date().toUTCString()}</pubDate></item></channel></rss>`);
+    });
+    await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+    const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+    await sql`INSERT INTO sources (id,name,kind,config,tier,participation_mode) VALUES
+      (${id},${id},'rss',${sql.json({ feedUrl: base + "/rss" })},'T1','isolated')`;
+    const collecting = collectSource(id);
+    try {
+      await entered.promise;
+      if (action !== "normal") {
+        await sql`UPDATE sources SET enabled=false, health='paused', updated_at=clock_timestamp() WHERE id=${id}`;
+        if (action === "resume") await sql`UPDATE sources SET enabled=true, health='unknown', updated_at=clock_timestamp() WHERE id=${id}`;
+      }
+      release.open();
+      const report = await collecting;
+      assert.equal(report.status, action === "normal" ? "ok" : "skipped");
+      assert.equal(hits, 1);
+      const [row] = await sql`SELECT count(*)::int AS stored FROM articles WHERE source_id=${id}`;
+      assert.equal(row!.stored, action === "normal" ? 1 : 0);
+      const [source] = await sql`SELECT health, cursor FROM sources WHERE id=${id}`;
+      if (action !== "normal") {
+        assert.equal(source!.health, action === "pause" ? "paused" : "unknown");
+        assert.equal(source!.cursor?.initializedAt, undefined);
+        const [run] = await sql`SELECT status FROM fetch_runs WHERE source_id=${id} ORDER BY id DESC LIMIT 1`;
+        assert.equal(run!.status, "skipped");
+      }
+    } finally {
+      release.open();
+      await collecting.catch(() => {});
+      await new Promise<void>(resolve => server.close(() => resolve()));
+    }
+  }
+});
+
+test("a paused RSS source does not apply an in-flight cover or dispatch further article work", async () => {
+  const id = `rss-cover-fence-${T}`;
+  const coverStarted = gate();
+  const releaseCover = gate();
+  const hits: string[] = [];
+  const server = http.createServer(async (req, res) => {
+    hits.push(req.url ?? "");
+    if (req.url === "/rss") {
+      res.setHeader("content-type", "application/rss+xml");
+      return res.end(`<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/"><channel><title>Fixture</title><item><title>Cover fixture</title><link>${base}/story</link><pubDate>${new Date().toUTCString()}</pubDate><content:encoded><![CDATA[<p>${"This article arrived before its preview image became available. ".repeat(8)}</p>]]></content:encoded></item></channel></rss>`);
+    }
+    res.setHeader("content-type", "text/html");
+    if (req.url !== "/story") return res.end("<html><head></head></html>");
+    coverStarted.open();
+    await releaseCover.promise;
+    res.end(`<html><head><meta property="og:image" content="${base}/cover.jpg"></head></html>`);
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+  await sql`INSERT INTO sources (id,name,kind,config,tier,participation_mode) VALUES
+    (${id},${id},'rss',${sql.json({ feedUrl: base + "/rss" })},'T1','editorial')`;
+  const collection = collectSource(id);
+  try {
+    await Promise.race([coverStarted.promise, collection.then(() => assert.fail("collection returned before cover"))]);
+    const [article] = await sql`SELECT cover, processing_queued_at FROM articles WHERE source_id=${id}`;
+    assert.deepEqual(article, { cover: null, processing_queued_at: null });
+    await sql`UPDATE sources SET enabled=false, health='paused', updated_at=clock_timestamp() WHERE id=${id}`;
+    releaseCover.open();
+    assert.equal((await collection).status, "skipped");
+    const [retained] = await sql`SELECT cover, processing_queued_at FROM articles WHERE source_id=${id}`;
+    assert.deepEqual(retained, article, "retain the committed article, but discard its stale cover and dispatch");
+    assert.deepEqual(hits, ["/rss", "/story"], "no new homepage, section or other probe after pause");
+  } finally {
+    releaseCover.open();
+    await collection.catch(() => {});
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
+});

@@ -137,7 +137,7 @@ export async function fillPublicationTime(db: Db, articleId: string, claimed: Da
  * publication time: filled as a new revision, so nothing decided on the undated input stands (the
  * caller queues the returned articles). A date further ahead (an event page) stays refused.
  */
-export async function fillScheduledPublications(sourceId: string): Promise<string[]> {
+export async function fillScheduledPublications(sourceId: string, guard?: (db: Db) => Promise<void>): Promise<string[]> {
   const due = await sql<{ id: string }[]>`SELECT id FROM articles WHERE source_id = ${sourceId} AND published_at IS NULL
     AND published_at_claim > discovered_at + ${FUTURE_TOLERANCE_MS / 1000} * interval '1 second'
     AND published_at_claim <= discovered_at + ${SCHEDULED_AHEAD_MS / 1000} * interval '1 second'
@@ -145,6 +145,7 @@ export async function fillScheduledPublications(sourceId: string): Promise<strin
   const filled: string[] = [];
   for (const { id } of due) {
     await sql.begin(async (tx) => {
+      await guard?.(tx);
       const [a] = await tx<{ title: string; body_text: string | null; excerpt: string | null; published_at_claim: Date; publication_time: string | null }[]>`
         SELECT title, body_text, excerpt, published_at_claim, publication_time FROM articles WHERE id = ${id} AND published_at IS NULL FOR UPDATE`;
       if (!a || !(await fillPublicationTime(tx, id, a.published_at_claim, SCHEDULED_AHEAD_MS, a.publication_time))) return;
